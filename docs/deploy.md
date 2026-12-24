@@ -135,7 +135,30 @@ No iPhone, um app instalado na tela inicial pode mandar o login do Google para o
 4. Feche o app (arraste para cima no seletor de apps), reabra e confira se continua logado.
 5. Anote o modelo do iPhone e a versão do iOS (**Ajustes → Geral → Sobre**).
 
-Se o cenário A falhar e o B funcionar, oriente no app: "No iPhone, entre pelo Safari antes de instalar". Se os dois falharem, o plano B é login por **código enviado por e-mail** (OTP) no Supabase, que funciona dentro do app instalado. Avise antes, porque é uma mudança de escopo.
+Se o cenário A falhar e o B funcionar, oriente no app: "No iPhone, entre pelo Safari antes de instalar". Se os dois falharem, use o plano B, que já está no app: **código por e-mail** (veja abaixo). Ele funciona dentro do app instalado, sem sair para o Safari.
+
+### Plano B: login com código por e-mail (OTP)
+
+A tela de login tem um botão "Entrar com código por e-mail". Quando o app está instalado no iPhone, o código por e-mail aparece primeiro e o Google fica como alternativa. O app usa `signInWithOtp` e depois `verifyOtp` (tipo `email`), e não precisa de redirecionamento.
+
+Configure no Supabase:
+
+1. **Authentication → Sign In / Providers → Email**: deixe o provider **Email** ativo.
+2. **Authentication → Email Templates → Magic Link**: troque o corpo do e-mail para mostrar o código com `{{ .Token }}`. Sem isso, o usuário recebe só um link e não tem código para digitar. Exemplo:
+
+   ```html
+   <h2>Seu código do Trama</h2>
+   <p>Digite este código no app: <strong>{{ .Token }}</strong></p>
+   <p>Ele vale por 1 hora. Se não foi você, ignore este e-mail.</p>
+   ```
+
+3. Faça o mesmo no template **Confirm sign up**. O primeiro acesso de um e-mail novo usa esse template, e o app cria a conta na hora (`shouldCreateUser: true`).
+
+Limites atuais (doc do Supabase, conferida em dez/2026):
+
+- Um pedido de código por e-mail a cada **60 s**. O app mostra "Reenviar em N s". O código expira em **1 hora**.
+- O **SMTP padrão** do Supabase envia no máximo **2 e-mails por hora** no projeto inteiro, em qualquer plano. Ele também **só entrega para e-mails da equipe do projeto** (Organization → Team). Para outros endereços, o Supabase responde "Email address not authorized" e o app mostra uma mensagem explicando isso.
+- Para uso pessoal, adicionar o seu e-mail à equipe basta. Para outras pessoas usarem o código, configure um **SMTP próprio** em **Authentication → Emails → SMTP Settings** (Resend, Brevo, Amazon SES, etc.). Depois disso, ajuste o limite em **Authentication → Rate Limits**.
 
 ## 8. Ícones do PWA
 

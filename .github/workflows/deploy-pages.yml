@@ -39,6 +39,8 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          # '1' mostra "Entrar sem conta (modo desenvolvimento)". Apague a variável para desligar.
+          VITE_LOGIN_DEV: ${{ vars.VITE_LOGIN_DEV }}
 
       # Fallback de SPA: o Pages serve 404.html em rotas como /trama/grafo
       - run: cp dist/index.html dist/404.html
