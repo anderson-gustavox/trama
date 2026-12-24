@@ -71,3 +71,25 @@ describe('markdownParaTextoPuro', () => {
     expect(markdownParaTextoPuro('> **Oi** *você*\n- item')).toBe('Oi você\nitem')
   })
 })
+
+describe('ligações [[tipo:id]]', () => {
+  const lig = (id: string): NoTiptap => ({ type: 'ligacao', attrs: { id } })
+  it('markdown → nó ligacao', () => {
+    expect(markdownParaTiptap('ver [[nota:3f2a-11]] e [[livro:abc]].')).toEqual(
+      doc(p(t('ver '), lig('nota:3f2a-11'), t(' e '), lig('livro:abc'), t('.'))),
+    )
+  })
+  it('nó ligacao → markdown (marcas em volta não quebram o token)', () => {
+    expect(tiptapParaMarkdown(doc(p(t('a ', 'bold'), lig('capitulo:x1'), t(' b'))))).toBe('**a** [[capitulo:x1]] b')
+  })
+  it('colchetes que não são ligação continuam texto', () => {
+    expect(markdownParaTiptap('[[outra:coisa]] e [x]')).toEqual(doc(p(t('[[outra:coisa]] e [x]'))))
+  })
+  it('ida e volta com ligação em lista e citação', () => {
+    const md = '- ver [[nota:11111111-2222-4333-8444-555555555555]]\n\n> [[livro:b1]] diz'
+    expect(tiptapParaMarkdown(markdownParaTiptap(md))).toBe(md)
+  })
+  it('texto puro troca o token pelo título', () => {
+    expect(markdownParaTextoPuro('Como em [[nota:n1]].', (tk) => (tk === 'nota:n1' ? 'Capítulo 2' : '?'))).toBe('Como em Capítulo 2.')
+  })
+})

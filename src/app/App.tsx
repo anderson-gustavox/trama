@@ -12,6 +12,7 @@ import { SyncAtivo } from './SyncAtivo'
 
 // Telas pesadas (editor, OCR) carregam sob demanda
 const NovaNota = lazy(() => import('../notas/NovaNota').then((m) => ({ default: m.NovaNota })))
+const TelaConta = lazy(() => import('../conta/TelaConta').then((m) => ({ default: m.TelaConta })))
 const TelaNota = lazy(() => import('../notas/TelaNota').then((m) => ({ default: m.TelaNota })))
 
 const carregando = <div className="p-10 text-texto-suave" aria-busy="true">Carregando…</div>
@@ -45,6 +46,7 @@ const roteador = createBrowserRouter([
           { path: 'livro/:id', element: <PaginaLivro /> },
           { path: 'livro/:bookId/nota/nova', element: sob(<NovaNota />) },
           { path: 'nota/:id', element: sob(<TelaNota />) },
+          { path: 'conta', element: sob(<TelaConta />) },
         ],
       },
     ],

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, salvar, salvarFotoLocal } from '../dados/db'
 import type { Nota } from '../dados/tipos'
 import { useSessao } from '../auth/sessao'
+import { recalcularLigacoes } from '../ligacoes/ligacoes'
 import { ordenarCapitulos, proximaOrdem } from './agrupar'
 import { EditorComentario } from './EditorComentario'
 import { comprimirParaWebp } from './imagem'
@@ -76,6 +77,7 @@ export function FormularioNota({ bookId, nota, trechoInicial = '', foto, acimaDo
         comentario: comentario.trim() || null,
         foto_path: fotoPath,
       })
+      await recalcularLigacoes(db, userId, salva)
       onSalvo(salva)
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível salvar a nota.')

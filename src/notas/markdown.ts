@@ -1,8 +1,18 @@
 /**
  * Conversão simples Tiptap (JSON) ↔ Markdown para o comentário da nota.
  * Suporta: parágrafos, quebra de linha, **negrito**, *itálico*, listas (- e 1.) e citação (>).
- * Ligações da Fase 4 (`[[nota:UUID]]`, etc.) passam como texto puro, sem alteração.
+ * Ligações (Fase 4): o nó `ligacao` do editor ↔ `[[nota:UUID]]`, `[[capitulo:UUID]]`, `[[livro:UUID]]`.
+ * O token guarda só o ID; o título é buscado na hora de exibir (não quebra ao renomear).
  */
+
+export const NO_LIGACAO = 'ligacao'
+export type TipoLigacao = 'nota' | 'capitulo' | 'livro'
+/** `[[tipo:id]]` — o id aceita UUID ou qualquer [A-Za-z0-9_-]. */
+export const RE_LIGACAO = /\[\[(nota|capitulo|livro):([A-Za-z0-9_-]+)\]\]/g
+
+export function tokenLigacao(tipo: TipoLigacao, id: string) {
+  return `${tipo}:${id}`
+}
 
 export interface Marca { type: string; attrs?: Record<string, unknown> }
 export interface NoTiptap {
@@ -23,6 +33,7 @@ function inlineParaMd(nos: NoTiptap[] = []): string {
   let saida = ''
   for (const no of nos) {
     if (no.type === 'hardBreak') { saida += '\\\n'; continue }
+    if (no.type === NO_LIGACAO) { if (no.attrs?.id) saida += `[[${no.attrs.id}]]`; continue }
     if (no.type !== 'text' || !no.text) continue
     const tipos = new Set((no.marks ?? []).map((m) => m.type))
     // Espaços nas bordas ficam fora dos marcadores ("** a**" não é negrito em Markdown)
@@ -80,6 +91,10 @@ export function inlineDeMd(md: string): NoTiptap[] {
   const descarregar = () => { if (buffer) { nos.push(texto(buffer, marcas())); buffer = '' } }
   for (let i = 0; i < md.length; i++) {
     const c = md[i]!
+    if (c === '[' && md[i + 1] === '[') {
+      const m = /^\[\[(nota|capitulo|livro):([A-Za-z0-9_-]+)\]\]/.exec(md.slice(i))
+      if (m) { descarregar(); nos.push({ type: NO_LIGACAO, attrs: { id: `${m[1]}:${m[2]}` } }); i += m[0].length - 1; continue }
+    }
     if (c === '\\' && md[i + 1] === '\n') { descarregar(); nos.push({ type: 'hardBreak' }); i++; continue }
     if (c === '\\' && i + 1 < md.length) { buffer += md[++i]; continue }
     if (c === '\n') {
@@ -152,9 +167,13 @@ export function markdownParaTiptap(md: string | null | undefined): NoTiptap {
   return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
 }
 
-/** Texto puro (para prévias e busca). */
-export function markdownParaTextoPuro(md: string | null | undefined): string {
+/** Texto puro (para prévias e busca). `rotulo` troca cada token `[[tipo:id]]` por um título. */
+export function markdownParaTextoPuro(
+  md: string | null | undefined,
+  rotulo: (token: string) => string = (token) => `[[${token}]]`,
+): string {
   return (md ?? '')
+    .replace(RE_LIGACAO, (_, tipo: string, id: string) => rotulo(`${tipo}:${id}`))
     .replace(/^\s*>\s?/gm, '')
     .replace(/^\s*([-*+]|\d+[.)])\s+/gm, '')
     .replace(/\\\n/g, '\n')

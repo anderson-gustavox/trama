@@ -23,16 +23,16 @@ export default defineConfig({
     },
   ],
   projects: [
-    { name: 'celular', testIgnore: /(layout|livros|sync|notas)\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4173' } },
-    { name: 'pc', testIgnore: /(layout|livros|sync|notas)\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173' } },
+    { name: 'celular', testIgnore: /(layout|livros|sync|notas|grafo|ligacoes|exportar)\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4173' } },
+    { name: 'pc', testIgnore: /(layout|livros|sync|notas|grafo|ligacoes|exportar)\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173' } },
     {
       name: 'logado-celular',
-      testMatch: /(layout|livros|sync|notas)\.spec/,
+      testMatch: /(layout|livros|sync|notas|grafo|ligacoes|exportar)\.spec/,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, baseURL: 'http://localhost:4174' },
     },
     {
       name: 'logado-pc',
-      testMatch: /(layout|livros|sync|notas)\.spec/,
+      testMatch: /(layout|livros|sync|notas|grafo|ligacoes|exportar)\.spec/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: 'http://localhost:4174' },
     },
   ],

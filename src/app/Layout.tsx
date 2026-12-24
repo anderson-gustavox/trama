@@ -20,6 +20,13 @@ function IconeGrafo() {
     </svg>
   )
 }
+function IconeConta() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </svg>
+  )
+}
 function IconeMais() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -50,6 +57,7 @@ export function Layout() {
         <nav className="flex flex-col gap-1" aria-label="Principal">
           <NavLink to="/" end className={(s) => `${classeLink(s)} justify-start!`}><IconeBiblioteca /> Biblioteca</NavLink>
           <NavLink to="/grafo" className={(s) => `${classeLink(s)} justify-start!`}><IconeGrafo /> Grafo</NavLink>
+          <NavLink to="/conta" className={(s) => `${classeLink(s)} justify-start!`}><IconeConta /> Conta e exportação</NavLink>
         </nav>
         <button type="button" onClick={adicionar}
           className="mt-2 min-h-toque rounded-full bg-destaque-forte text-white font-semibold flex items-center justify-center gap-2">

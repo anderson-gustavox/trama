@@ -34,6 +34,9 @@ export function Biblioteca() {
         </div>
         <div className="md:hidden flex items-center gap-1">
           <IndicadorSync />
+          <Link to="/conta" aria-label="Conta e exportação" className="min-h-toque min-w-toque flex items-center justify-center rounded-full text-texto-suave hover:bg-white/10">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+          </Link>
           <button type="button" onClick={sair} className="min-h-toque min-w-toque px-3 text-sm text-texto-suave">Sair</button>
         </div>
       </header>

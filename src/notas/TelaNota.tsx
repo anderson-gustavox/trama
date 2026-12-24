@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db, excluir, urlDaFoto } from '../dados/db'
 import { ConflitosNota } from '../sync'
+import { CitadaEm } from '../ligacoes/CitadaEm'
 import { nomeDoCapitulo } from './agrupar'
 import { EditorComentario } from './EditorComentario'
 import { FormularioNota } from './FormularioNota'
@@ -105,7 +106,7 @@ export function TelaNota() {
             </section>
           )}
           {nota.foto_path && <FotoDaNota path={nota.foto_path} />}
-          {/* Fase 4: "Citada em" (note_links com destino_note_id = nota.id) entra aqui. */}
+          <CitadaEm noteId={nota.id} />
         </div>
       )}
     </article>

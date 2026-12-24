@@ -3,6 +3,7 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { markdownParaTiptap, tiptapParaMarkdown, type NoTiptap } from './markdown'
+import { ExtensaoLigacao } from './ligacao/ExtensaoLigacao'
 import './notas.css'
 
 interface Props {
@@ -16,12 +17,13 @@ interface Props {
   rotulo?: string
 }
 
-// Só o que o Markdown simples suporta. As ligações [[ entram como extensão na Fase 4.
+// Só o que o Markdown simples suporta, mais as ligações [[tipo:id]].
 const extensoesBase = () => [
   StarterKit.configure({
     heading: false, codeBlock: false, code: false, horizontalRule: false,
     strike: false, link: false, underline: false,
   }),
+  ExtensaoLigacao,
 ]
 
 export function EditorComentario({ valor, onChange, placeholder = 'Escreva…', editavel = true, classeAltura = 'min-h-32', rotulo }: Props) {
@@ -90,6 +92,7 @@ export function EditorComentario({ valor, onChange, placeholder = 'Escreva…', 
       <div className="px-4 py-3 cursor-text" onClick={() => editor?.commands.focus()}>
         <EditorContent editor={editor} />
       </div>
+      <p className="px-4 pb-2 text-xs text-texto-suave">Digite <kbd className="font-mono text-texto">[[</kbd> para ligar a um livro, capítulo ou nota.</p>
     </div>
   )
 }
