@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-rou
 import { useSessao } from '../auth/sessao'
 import { TelaLogin } from '../auth/TelaLogin'
 import { Biblioteca } from '../livros/Biblioteca'
-import { Grafo } from '../grafo/Grafo'
+import { Grafo, GrafoDoLivro } from '../grafo/Grafo'
 import { Layout } from './Layout'
 import { AvisoAtualizacao } from './AvisoAtualizacao'
 import { CadastroLivro } from '../livros/CadastroLivro'
@@ -44,6 +44,7 @@ const roteador = createBrowserRouter([
           { path: 'grafo', element: <Grafo /> },
           { path: 'adicionar/livro', element: <CadastroLivro /> },
           { path: 'livro/:id', element: <PaginaLivro /> },
+          { path: 'livro/:id/grafo', element: <GrafoDoLivro /> },
           { path: 'livro/:bookId/nota/nova', element: sob(<NovaNota />) },
           { path: 'nota/:id', element: sob(<TelaNota />) },
           { path: 'conta', element: sob(<TelaConta />) },

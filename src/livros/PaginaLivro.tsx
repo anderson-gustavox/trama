@@ -129,8 +129,9 @@ export function PaginaLivro() {
             </section>
 
             <section className="mb-8" aria-labelledby="titulo-notas">
-              <div className="flex items-center justify-between mb-3 gap-2">
+              <div className="flex flex-wrap items-center mb-3 gap-2">
                 <h2 id="titulo-notas" className="text-2xl font-bold tracking-tight">Notas</h2>
+                <Link to={`/livro/${livro.id}/grafo`} className="mr-auto min-h-toque px-3 rounded-full flex items-center text-sm font-semibold underline underline-offset-4">Ver grafo</Link>
                 <div className="flex gap-2">
                   <Link to={`/livro/${livro.id}/nota/nova?modo=foto`} className="min-h-toque px-4 rounded-full bg-white text-black font-semibold flex items-center">📷 Foto</Link>
                   <Link to={`/livro/${livro.id}/nota/nova?modo=texto`} className="min-h-toque px-4 rounded-full bg-black/30 border border-white/30 font-semibold flex items-center">Escrever</Link>
