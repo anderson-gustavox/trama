@@ -1,5 +1,5 @@
 import Dexie from 'dexie'
-import { salvar, type BancoTrama } from '../dados/db'
+import { atualizarCampos, excluir, salvar, type BancoTrama } from '../dados/db'
 import { ORDEM_SYNC, type Base, type BaseServidor, type ItemFila, type NomeTabela } from '../dados/tipos'
 import { comoErroRemoto, ErroRemoto, type ClienteRemoto, type CursorPull, type RegistroRemoto, type ResultadoUpsert } from './remoto'
 
@@ -215,11 +215,55 @@ async function enviarTabela(ctx: ContextoSync, tabela: NomeTabela, est: Estatist
         } catch (err2) {
           const e2 = comoErroRemoto(err2)
           if (e2.tipo === 'rede' || e2.tipo === 'sessao' || e2.tipo === 'servidor') throw e2
+          if (tabela === 'books' && e2.codigo === '23505' && await unirLivroDuplicado(ctx, v.reg)) continue
           await marcarErro(ctx, v.item, e2)
         }
       }
     }
   }
+}
+
+// ------------------------------------------------------------------ livro duplicado (23505)
+/**
+ * O mesmo ISBN-13 foi cadastrado em dois aparelhos sem internet: o servidor já tem
+ * um livro vivo com esse ISBN (índice único parcial). Une as cópias:
+ *  - o livro do servidor passa a existir localmente;
+ *  - capítulos, notas, registros de leitura e ligações (destino_book_id) que
+ *    apontam para a cópia local passam a apontar para o id do servidor (e voltam
+ *    para a fila, com tentativas zeradas);
+ *  - a cópia local recebe exclusão lógica (o tombstone sobe sem conflito, pois o
+ *    índice único ignora linhas excluídas).
+ * Fotos não precisam mudar: o caminho usa o id da nota, não o do livro.
+ * Idempotente: rodar de novo não encontra mais nada apontando para a cópia local.
+ * Retorna false se não achar o livro do servidor (o item vira erro definitivo).
+ */
+export async function unirLivroDuplicado(ctx: ContextoSync, local: Registro): Promise<boolean> {
+  const isbn = local.isbn_13 as string | null | undefined
+  if (!isbn) return false
+  const bruto = await ctx.remoto.buscarLivroPorIsbn13(isbn)
+  if (!bruto || bruto.id === local.id) return false
+  const servidor = normalizar(bruto)
+  const { banco } = ctx
+  const novoId = servidor.id
+
+  await banco.transaction('rw',
+    [banco.books, banco.chapters, banco.notes, banco.reading_logs, banco.note_links, banco.fila_sync, banco.bases],
+    async () => {
+      const ja = await banco.books.get(novoId)
+      if (!ja || ja.updated_at < servidor.updated_at) await banco.books.put(servidor as never)
+      await banco.bases.put(baseDe('books', servidor))
+
+      for (const tabela of ['chapters', 'notes', 'reading_logs'] as const) {
+        const filhos = await banco.table<Registro, string>(tabela).where('book_id').equals(local.id).toArray()
+        for (const f of filhos) await atualizarCampos(banco, tabela, f.id, { book_id: novoId } as never)
+      }
+      const ligacoes = await banco.note_links.where('destino_book_id').equals(local.id).toArray()
+      for (const l of ligacoes) await atualizarCampos(banco, 'note_links', l.id, { destino_book_id: novoId })
+
+      if (!local.deleted_at) await excluir(banco, 'books', local.id)
+      // a exclusão zera o erro do item (registro mudou) e o tombstone sobe no próximo envio
+    })
+  return true
 }
 
 // ------------------------------------------------------------------ pull

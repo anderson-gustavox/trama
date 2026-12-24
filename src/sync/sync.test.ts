@@ -331,3 +331,78 @@ describe('estado e limpeza', () => {
     for (const t of banco.tables) expect(await t.count()).toBe(0)
   })
 })
+
+describe('sair durante a sincronização', () => {
+  it('limparDadosLocais espera o ciclo em andamento antes de apagar', async () => {
+    const { iniciarSync, limparDadosLocais: limpar } = await import('./index')
+    srv.gravarDireto('books', { ...livroBase, id: crypto.randomUUID(), updated_at: '2026-12-01T00:00:00.000Z' })
+    let liberar!: () => void
+    const portao = new Promise<void>((ok) => { liberar = ok })
+    const puxarOriginal = srv.puxar.bind(srv)
+    srv.puxar = async (...args) => { await portao; return puxarOriginal(...args) }
+    ;(globalThis as any).window ??= { addEventListener() {}, removeEventListener() {} }
+    ;(globalThis as any).document ??= { addEventListener() {}, removeEventListener() {}, visibilityState: 'visible' }
+    const parar = iniciarSync(U, { banco, remoto: srv })
+    await new Promise((ok) => setTimeout(ok, 20)) // ciclo começou e está preso no pull
+    const limpando = limpar(banco)
+    liberar()
+    await limpando
+    expect(await banco.books.count()).toBe(0)
+    parar()
+  })
+})
+
+describe('livro duplicado em dois aparelhos (23505)', () => {
+  it('une as cópias: filhos passam para o livro do servidor e a cópia local é excluída', async () => {
+    const celular = banco
+    const pc = novoBanco()
+    const isbn = '9788535914849'
+    // os dois cadastram o mesmo livro sem internet, cada um com suas coisas
+    const livroPc = await salvar(pc, 'books', U, { ...livroBase, isbn_13: isbn, titulo: 'Do PC' })
+    await salvar(pc, 'notes', U, notaBase(livroPc.id, 'nota do PC'))
+    const livroCel = await salvar(celular, 'books', U, { ...livroBase, isbn_13: isbn, titulo: 'Do celular' })
+    const cap = await salvar(celular, 'chapters', U, { book_id: livroCel.id, numero: 1, titulo: null, ordem: 1 })
+    const notaCel = await salvar(celular, 'notes', U, { ...notaBase(livroCel.id, 'nota do celular'), chapter_id: cap.id })
+    const reg = await salvar(celular, 'reading_logs', U, { book_id: livroCel.id, data: '2026-12-24', pagina_inicial: 0, pagina_final: 20 })
+    const outraNota = await salvar(celular, 'notes', U, notaBase(livroCel.id, 'liga ao livro'))
+    const lig = await salvar(celular, 'note_links', U, { origem_note_id: outraNota.id, destino_book_id: livroCel.id, destino_chapter_id: null, destino_note_id: null })
+
+    expect((await ciclo(pc)).ok).toBe(true)
+    const r = await ciclo(celular)
+    expect(r.ok).toBe(true)
+    expect(r.itensComErro).toBe(0)
+
+    // tudo do celular agora aponta para o livro do servidor (o do PC)
+    for (const [t, id, campo] of [
+      ['chapters', cap.id, 'book_id'], ['notes', notaCel.id, 'book_id'], ['reading_logs', reg.id, 'book_id'], ['note_links', lig.id, 'destino_book_id'],
+    ] as const) {
+      expect((await celular.table(t).get(id))[campo]).toBe(livroPc.id)
+      expect(srv.ler(t, id)?.[campo]).toBe(livroPc.id)
+    }
+    expect((await celular.books.get(livroCel.id))?.deleted_at).toBeTruthy()
+    expect((await celular.books.get(livroPc.id))?.titulo).toBe('Do PC')
+
+    // próximo ciclo sobe a exclusão da cópia (sem conflito no índice único) e esvazia a fila
+    const r2 = await ciclo(celular)
+    expect(r2.ok).toBe(true)
+    expect(await celular.fila_sync.count()).toBe(0)
+    expect(srv.ler('books', livroCel.id)?.deleted_at).toBeTruthy()
+
+    // idempotente: rodar de novo não muda nada
+    await ciclo(celular)
+    expect(await celular.fila_sync.count()).toBe(0)
+
+    // o PC recebe as notas do celular no livro dele
+    await ciclo(pc)
+    const notasPc = await pc.notes.where('book_id').equals(livroPc.id).toArray()
+    expect(notasPc.map((n) => n.comentario).sort()).toEqual(['liga ao livro', 'nota do PC', 'nota do celular'])
+  })
+
+  it('sem livro correspondente no servidor, o 23505 vira erro definitivo', async () => {
+    const l = await salvar(banco, 'books', U, { ...livroBase, isbn_13: '9780000000002' })
+    srv.falhas.push(new ErroRemoto('dup', { codigo: '23505', status: 409 }), new ErroRemoto('dup', { codigo: '23505', status: 409 }))
+    const r = await ciclo()
+    expect(r.itensComErro).toBe(1)
+    expect((await banco.fila_sync.toArray())[0]!.registro_id).toBe(l.id)
+  })
+})

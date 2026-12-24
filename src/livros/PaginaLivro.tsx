@@ -31,7 +31,8 @@ export function PaginaLivro() {
 
   const fundo = useMemo(() => {
     const rgb = livro?.cor_principal ? hexParaRgb(livro.cor_principal) : null
-    return corDeFundoLegivel(rgb ?? [60, 52, 120]).join(' ')
+    // 6:1 (e não 4,5:1) deixa margem para a capa desfocada por cima sem derrubar o contraste
+    return corDeFundoLegivel(rgb ?? [60, 52, 120], 6).join(' ')
   }, [livro?.cor_principal])
 
   if (livro === undefined || registros === undefined) return <div aria-busy="true" className="min-h-dvh" />
@@ -54,12 +55,12 @@ export function PaginaLivro() {
   return (
     <div className="relative min-h-dvh isolate" style={{ ['--cor-livro' as string]: fundo }}>
       {/* Fundo: cor da capa + capa desfocada */}
-      <div aria-hidden className="fixed inset-0 -z-10 md:left-[240px]" style={{ background: `rgb(${fundo})` }}>
+      <div aria-hidden className="fixed inset-0 -z-10 md:left-[240px] overflow-hidden" style={{ background: `rgb(${fundo})` }}>
         {livro.capa_url && (
           <img src={livro.capa_url} alt="" referrerPolicy="no-referrer"
-            className="fundo-capa size-full object-cover scale-125 opacity-45" style={{ filter: 'blur(calc(var(--vidro-desfoque) * 2)) saturate(140%)' }} />
+            className="fundo-capa size-full object-cover scale-125 opacity-30" style={{ filter: 'blur(calc(var(--vidro-desfoque) * 2)) saturate(140%)' }} />
         )}
-        <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgb(${fundo} / 0.35), rgb(${fundo} / 0.85) 45%, rgb(11 11 16) 100%)` }} />
+        <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgb(${fundo} / 0.7), rgb(${fundo} / 0.9) 45%, rgb(11 11 16) 100%)` }} />
       </div>
 
       <div className="px-5 pt-[calc(env(safe-area-inset-top)+12px)] md:px-10 md:pt-8 max-w-3xl mx-auto md:mx-0">
@@ -67,17 +68,17 @@ export function PaginaLivro() {
           <Link to="/" aria-label="Voltar para a biblioteca" className="min-h-toque min-w-toque -ml-3 flex items-center justify-center rounded-full hover:bg-white/10">
             <svg aria-hidden viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m15 18-6-6 6-6" /></svg>
           </Link>
-          <button type="button" onClick={() => setEditando((v) => !v)} className="min-h-toque px-4 rounded-full hover:bg-white/10 font-medium">
+          <button type="button" onClick={() => setEditando((v) => !v)} className="min-h-toque px-4 rounded-full bg-black/20 hover:bg-black/30 font-medium">
             {editando ? 'Fechar' : 'Editar'}
           </button>
         </nav>
 
-        <header className="flex flex-col items-center text-center md:flex-row md:items-end md:text-left gap-5 mb-8">
+        <header className="flex flex-col items-center text-center md:flex-row md:items-end md:text-left gap-5 mb-8 [text-shadow:0_1px_10px_rgb(0_0_0/0.35)]">
           <Capa livro={livro} className="w-44 md:w-52 shrink-0" />
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
             <h1 className="titulo-grande">{livro.titulo}</h1>
-            <p className="mt-2 text-lg opacity-90">{livro.autores.join(', ') || 'Autor desconhecido'}</p>
-            <p className="text-sm opacity-80">{[livro.editora, livro.total_paginas ? `${livro.total_paginas} páginas` : null].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 text-lg">{livro.autores.join(', ') || 'Autor desconhecido'}</p>
+            <p className="text-sm">{[livro.editora, livro.total_paginas ? `${livro.total_paginas} páginas` : null].filter(Boolean).join(' · ')}</p>
           </motion.div>
         </header>
 
@@ -111,7 +112,7 @@ export function PaginaLivro() {
             <section className="vidro rounded-g p-5 mb-6" aria-label="Progresso">
               <div className="flex justify-between items-baseline mb-2">
                 <p className="text-3xl font-extrabold tracking-tight">{p.percentual !== null ? `${Math.round(p.percentual)}%` : `pág. ${p.paginaAtual}`}</p>
-                <p className="text-sm opacity-90">{p.total ? `${p.paginaAtual} de ${p.total}` : 'Total de páginas desconhecido'}</p>
+                <p className="text-sm">{p.total ? `${p.paginaAtual} de ${p.total}` : 'Total de páginas desconhecido'}</p>
               </div>
               {p.percentual !== null && (
                 <div className="h-2 rounded-full bg-white/20 overflow-hidden mb-4" role="progressbar" aria-valuenow={Math.round(p.percentual)} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da leitura">
@@ -119,9 +120,9 @@ export function PaginaLivro() {
                 </div>
               )}
               <dl className="grid grid-cols-3 gap-3 mb-5 text-center">
-                <div><dt className="text-xs opacity-85">Restantes</dt><dd className="text-xl font-bold">{p.restantes ?? '—'}</dd></div>
-                <div><dt className="text-xs opacity-85">Págs./dia</dt><dd className="text-xl font-bold">{p.mediaDiaria ? fmtNum(p.mediaDiaria) : '—'}</dd></div>
-                <div><dt className="text-xs opacity-85">Termina em</dt><dd className="text-xl font-bold">{p.previsao ? fmtData(p.previsao).replace(/ de \d{4}$/, '') : '—'}</dd></div>
+                <div><dt className="text-xs">Restantes</dt><dd className="text-xl font-bold">{p.restantes ?? '—'}</dd></div>
+                <div><dt className="text-xs">Págs./dia</dt><dd className="text-xl font-bold">{p.mediaDiaria ? fmtNum(p.mediaDiaria) : '—'}</dd></div>
+                <div><dt className="text-xs">Termina em</dt><dd className="text-xl font-bold">{p.previsao ? fmtData(p.previsao).replace(/ de \d{4}$/, '') : '—'}</dd></div>
               </dl>
               {p.mediaDiaria && <p className="sr-only">Média calculada nos últimos {p.janelaDias} dias.</p>}
               {livro.status !== 'lido' && <RegistroRapido livro={livro} registros={registros} userId={userId} autoFocus={hash === '#progresso'} />}
@@ -132,7 +133,7 @@ export function PaginaLivro() {
                 <h2 id="titulo-notas" className="text-2xl font-bold tracking-tight">Notas</h2>
                 <div className="flex gap-2">
                   <Link to={`/livro/${livro.id}/nota/nova?modo=foto`} className="min-h-toque px-4 rounded-full bg-white text-black font-semibold flex items-center">📷 Foto</Link>
-                  <Link to={`/livro/${livro.id}/nota/nova?modo=texto`} className="min-h-toque px-4 rounded-full bg-white/15 border border-white/30 font-semibold flex items-center">Escrever</Link>
+                  <Link to={`/livro/${livro.id}/nota/nova?modo=texto`} className="min-h-toque px-4 rounded-full bg-black/30 border border-white/30 font-semibold flex items-center">Escrever</Link>
                 </div>
               </div>
               <NotasDoLivro bookId={livro.id} />
@@ -146,7 +147,7 @@ export function PaginaLivro() {
                     <li key={r.id} className="flex items-center justify-between gap-3 pl-4 pr-1 py-1">
                       <span className="text-sm">{fmtData(r.data)} · págs. {r.pagina_inicial ?? 0}–{r.pagina_final}</span>
                       <button type="button" aria-label={`Apagar registro de ${fmtData(r.data)}`} onClick={() => excluir(db, 'reading_logs', r.id)}
-                        className="min-h-toque min-w-toque rounded-full hover:bg-white/10 opacity-80">✕</button>
+                        className="min-h-toque min-w-toque rounded-full hover:bg-white/10">✕</button>
                     </li>
                   ))}
                 </ul>

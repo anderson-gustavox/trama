@@ -30,6 +30,8 @@ export interface Sincronizador {
   /** Pede um ciclo com debounce (usado depois de cada alteração local). */
   avisarAlteracao(): void
   parar(): void
+  /** Resolve quando o ciclo em andamento (se houver) terminar. */
+  aguardar(): Promise<void>
   /** Falhas seguidas (para o backoff). */
   readonly falhasSeguidas: number
 }
@@ -103,6 +105,7 @@ export function criarSincronizador(op: OpcoesSincronizador): Sincronizador {
       limparTimer(timerDebounce); limparTimer(timerRetry)
       timerDebounce = timerRetry = null
     },
+    aguardar() { return emAndamento ?? Promise.resolve() },
     get falhasSeguidas() { return falhas },
   }
   return s

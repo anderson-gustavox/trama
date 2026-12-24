@@ -33,12 +33,20 @@ export function paginaAtual(registros: RegistroLeitura[]): number {
   return registros.reduce((max, r) => (r.deleted_at ? max : Math.max(max, r.pagina_final)), 0)
 }
 
-/** Páginas lidas por dia (soma de final − inicial dos registros do dia). */
+/**
+ * Páginas lidas por dia. Não confia na `pagina_inicial` gravada: dois aparelhos offline podem
+ * registrar a partir da mesma página (0→50 e 0→30) e a soma contaria em dobro. Em vez disso,
+ * ordena os registros e conta só o avanço sobre a maior página já registrada antes.
+ */
 export function paginasPorDia(registros: RegistroLeitura[]): Map<string, number> {
+  const ordenados = registros
+    .filter((r) => !r.deleted_at)
+    .sort((a, b) => a.data.localeCompare(b.data) || a.created_at.localeCompare(b.created_at) || a.pagina_final - b.pagina_final)
   const mapa = new Map<string, number>()
-  for (const r of registros) {
-    if (r.deleted_at) continue
-    const lidas = Math.max(0, r.pagina_final - (r.pagina_inicial ?? 0))
+  let maior = 0
+  for (const r of ordenados) {
+    const lidas = Math.max(0, r.pagina_final - maior)
+    maior = Math.max(maior, r.pagina_final)
     mapa.set(r.data, (mapa.get(r.data) ?? 0) + lidas)
   }
   return mapa

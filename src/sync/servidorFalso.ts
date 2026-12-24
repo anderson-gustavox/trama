@@ -75,6 +75,10 @@ export class ServidorFalso implements ClienteRemoto {
       if ((r.user_id ?? this.userId) !== this.userId || (existente && existente.user_id !== this.userId)) {
         throw new ErroRemoto('new row violates row-level security policy', { codigo: '42501', status: 403 })
       }
+      if (tabela === 'books' && r.isbn_13 && !r.deleted_at) {
+        const outro = [...t.values()].find((x) => x.id !== r.id && x.isbn_13 === r.isbn_13 && !x.deleted_at)
+        if (outro) throw new ErroRemoto('duplicate key value violates unique constraint "books_user_isbn13_unico"', { codigo: '23505', status: 409 })
+      }
       if (tabela === 'notes' && !this.tabela('books').has(String(r.book_id))) {
         throw new ErroRemoto('violates foreign key constraint', { codigo: '23503', status: 409 })
       }
@@ -114,6 +118,12 @@ export class ServidorFalso implements ClienteRemoto {
   async buscarNotas(ids: string[]): Promise<RegistroRemoto[]> {
     this.verificar('buscarNotas', 'notes')
     return ids.map((id) => this.tabela('notes').get(id)).filter((r): r is RegistroRemoto => !!r).map((r) => this.saida(r))
+  }
+
+  async buscarLivroPorIsbn13(isbn13: string): Promise<RegistroRemoto | null> {
+    this.verificar('buscarLivroPorIsbn13', 'books')
+    const r = [...this.tabela('books').values()].find((x) => x.isbn_13 === isbn13 && !x.deleted_at)
+    return r ? this.saida(r) : null
   }
 
   async enviarFoto(path: string, blob: Blob): Promise<void> {

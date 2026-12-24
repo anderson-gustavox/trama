@@ -62,8 +62,12 @@ export function sincronizarAgora(): Promise<void> {
  * se quiser avisar antes, confira `useEstadoSync().pendentes`.
  */
 export async function limparDadosLocais(banco: BancoTrama = db): Promise<void> {
-  lerAtual()?.parar()
+  const s = lerAtual()
+  s?.parar()
   definirAtual(null)
+  // Um ciclo em andamento ainda pode gravar o que puxou: espera terminar antes de
+  // limpar, senão dados do usuário anterior sobrariam para o próximo.
+  await s?.aguardar().catch(() => {})
   await limparBanco(banco)
 }
 

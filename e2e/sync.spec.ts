@@ -31,6 +31,12 @@ class ServidorMemoria {
 
   private upsert(tabela: string, registros: Linha[]) {
     const t = this.tabela(tabela)
+    if (tabela === 'books') {
+      for (const r of registros) {
+        const outro = !r.deleted_at && r.isbn_13 && [...t.values()].find((x) => x.id !== r.id && x.isbn_13 === r.isbn_13 && !x.deleted_at)
+        if (outro) return null // 23505: índice único parcial (user_id, isbn_13)
+      }
+    }
     return registros.map((r) => {
       const atual = t.get(r.id)
       const novo = Date.parse(r.updated_at)
@@ -55,6 +61,11 @@ class ServidorMemoria {
       const lista = ids.slice(4, -1).split(',').map((s) => s.replace(/"/g, ''))
       linhas = linhas.filter((l) => lista.includes(l.id))
     }
+    for (const [campo, valor] of q) {
+      if (['select', 'order', 'limit', 'sincronizado_em', 'id'].includes(campo)) continue
+      if (valor === 'is.null') linhas = linhas.filter((l) => l[campo] == null)
+      else if (valor.startsWith('eq.')) linhas = linhas.filter((l) => String(l[campo]) === valor.slice(3))
+    }
     linhas.sort((a, b) => this.micros(a.sincronizado_em) - this.micros(b.sincronizado_em) || a.id.localeCompare(b.id))
     const lim = Number(q.get('limit') ?? 1000)
     return linhas.slice(0, lim)
@@ -71,7 +82,9 @@ class ServidorMemoria {
     const caminho = url.pathname
     if (caminho === '/rest/v1/rpc/sync_upsert' && req.method() === 'POST') {
       const { tabela, registros } = req.postDataJSON() as { tabela: string; registros: Linha[] }
-      return route.fulfill({ json: this.upsert(tabela, registros) })
+      const r = this.upsert(tabela, registros)
+      if (!r) return route.fulfill({ status: 409, json: { code: '23505', message: 'duplicate key value violates unique constraint "books_user_isbn13_unico"', details: null, hint: null } })
+      return route.fulfill({ json: r })
     }
     const rest = /^\/rest\/v1\/(\w+)$/.exec(caminho)
     if (rest && req.method() === 'GET') return route.fulfill({ json: this.select(rest[1]!, url.searchParams) })
@@ -203,5 +216,28 @@ test.describe('sincronização entre dois aparelhos', () => {
       await page.getByRole('button', { name: 'Comparar' }).click()
       await expect(page.getByText('versão do celular')).toBeVisible()
     }
+  })
+  test('mesmo livro cadastrado nos dois aparelhos sem internet vira um só', async () => {
+    const isbn = '9788535914849'
+    await definirOffline(celular, true)
+    await definirOffline(pc, true)
+    const livroPc = await salvarNaPagina(pc.page, 'books', { ...livro, isbn_13: isbn, titulo: 'Cópia do PC' })
+    const livroCel = await salvarNaPagina(celular.page, 'books', { ...livro, isbn_13: isbn, titulo: 'Cópia do celular' })
+    const n = await salvarNaPagina(celular.page, 'notes', nota(livroCel.id, 'nota feita no celular'))
+
+    await definirOffline(pc, false)
+    await expect.poll(() => srv.tabela('books').has(livroPc.id), { timeout: 15_000 }).toBe(true)
+    await definirOffline(celular, false)
+    await expect.poll(() => srv.tabela('notes').get(n.id)?.book_id, { timeout: 15_000 }).toBe(livroPc.id)
+    await sincronizar(celular.page)
+    await expect.poll(() => srv.tabela('books').get(livroCel.id)?.deleted_at ?? null, { timeout: 15_000 }).not.toBeNull()
+
+    // o PC vê a nota do celular no livro dele, e a biblioteca do celular mostra um livro só
+    await sincronizar(pc.page)
+    await pc.page.goto(`/livro/${livroPc.id}`)
+    await expect(pc.page.getByText('nota feita no celular')).toBeVisible({ timeout: 15_000 })
+    await celular.page.goto('/')
+    await expect(celular.page.getByRole('link', { name: /Cópia do PC/ })).toBeVisible()
+    await expect(celular.page.getByRole('link', { name: /Cópia do celular/ })).toHaveCount(0)
   })
 })

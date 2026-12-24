@@ -28,6 +28,8 @@ export interface ClienteRemoto {
   puxar(tabela: NomeTabela, desde: CursorPull | null, limite: number): Promise<RegistroRemoto[]>
   /** Versão atual de notas no servidor (para detectar conflitos antes do envio). */
   buscarNotas(ids: string[]): Promise<RegistroRemoto[]>
+  /** Livro vivo do usuário com esse ISBN-13 (para unir duplicados após erro 23505). */
+  buscarLivroPorIsbn13(isbn13: string): Promise<RegistroRemoto | null>
   /** Envia (ou substitui) um arquivo no bucket 'fotos-notas'. */
   enviarFoto(path: string, blob: Blob): Promise<void>
 }

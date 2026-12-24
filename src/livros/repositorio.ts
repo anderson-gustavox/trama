@@ -1,4 +1,4 @@
-import { db, salvar } from '../dados/db'
+import { atualizarCampos, db } from '../dados/db'
 import type { Livro } from '../dados/tipos'
 import { extrairCorDaUrl } from '../tema/cor'
 import { urlCapaComCors } from './busca/fontes'
@@ -25,7 +25,7 @@ export async function acharDuplicado(d: { isbn_13: string | null; isbn_10: strin
  * Se a cópia der certo, o livro passa a usar a URL do bucket (estável e com CORS).
  * Sem a função publicada, extrai a cor pelo proxy público de imagens.
  */
-export async function atualizarCorDaCapa(userId: string, livro: Livro): Promise<void> {
+export async function atualizarCorDaCapa(_userId: string, livro: Livro): Promise<void> {
   const original = livro.capa_url
   if (!original) return
   const ehRemota = /^https?:/.test(original)
@@ -33,11 +33,9 @@ export async function atualizarCorDaCapa(userId: string, livro: Livro): Promise<
     ? await copiarCapaParaNuvem(original, livro.isbn_13)
     : null
   const cor = await extrairCorDaUrl(copia ?? (ehRemota ? urlCapaComCors(original) : original))
-  const atual = await db.books.get(livro.id)
-  if (!atual || atual.capa_url !== original) return // usuário trocou a capa nesse meio tempo
-  const capa_url = copia ?? original
-  const cor_principal = cor ?? atual.cor_principal
-  if (capa_url !== atual.capa_url || cor_principal !== atual.cor_principal) {
-    await salvar(db, 'books', userId, { ...atual, capa_url, cor_principal })
-  }
+  // Só altera capa e cor, e só se a capa ainda for a mesma (sem sobrescrever edições feitas no meio)
+  await atualizarCampos(db, 'books', livro.id, {
+    capa_url: copia ?? original,
+    ...(cor ? { cor_principal: cor } : {}),
+  }, (atual) => atual.capa_url === original && (copia !== null || (cor !== null && atual.cor_principal !== cor)))
 }

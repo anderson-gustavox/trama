@@ -44,6 +44,13 @@ export function criarRemotoSupabase(supabase: SupabaseClient): ClienteRemoto {
       return saida
     },
 
+    async buscarLivroPorIsbn13(isbn13: string): Promise<RegistroRemoto | null> {
+      const { data, error, status } = await supabase
+        .from('books').select('*').eq('isbn_13', isbn13).is('deleted_at', null).limit(1)
+      if (error) throw erroDe(error, status)
+      return ((data ?? [])[0] as RegistroRemoto | undefined) ?? null
+    },
+
     async enviarFoto(path: string, blob: Blob): Promise<void> {
       const { error } = await supabase.storage.from('fotos-notas').upload(path, blob, {
         upsert: true,

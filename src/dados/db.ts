@@ -93,6 +93,33 @@ export async function salvar<N extends NomeTabela>(
   return registro
 }
 
+/**
+ * Altera só alguns campos de um registro existente, lendo o estado atual DENTRO
+ * da transação. Use em tarefas de segundo plano (ex.: cor da capa) para não
+ * sobrescrever uma edição feita enquanto a tarefa rodava. Retorna null se o
+ * registro não existir ou se `condicao` recusar o estado atual.
+ */
+export async function atualizarCampos<N extends NomeTabela>(
+  banco: BancoTrama,
+  tabela: N,
+  id: string,
+  campos: Partial<Omit<Tabelas[N], keyof Base>>,
+  condicao?: (atual: Tabelas[N]) => boolean,
+): Promise<Tabelas[N] | null> {
+  const agora = new Date().toISOString()
+  const tbl = banco.table<Tabelas[N], string>(tabela)
+  const r = await banco.transaction('rw', tbl, banco.fila_sync, async () => {
+    const atual = await tbl.get(id)
+    if (!atual || (condicao && !condicao(atual))) return null
+    const novo = { ...atual, ...campos, updated_at: agora } as Tabelas[N]
+    await tbl.put(novo)
+    await enfileirar(banco, tabela, id, agora)
+    return novo
+  })
+  if (r) avisar()
+  return r
+}
+
 /** Exclusão lógica: preenche deleted_at para que chegue aos outros aparelhos. */
 export async function excluir(banco: BancoTrama, tabela: NomeTabela, id: string): Promise<void> {
   const agora = new Date().toISOString()

@@ -21,7 +21,7 @@ export function NotasDoLivro({ bookId }: { bookId: string }) {
     return (
       <div className="vidro rounded-g p-6 text-center">
         <p className="font-semibold mb-1">Nenhuma nota ainda</p>
-        <p className="text-texto-suave">Fotografe um trecho ou escreva o que pensou durante a leitura.</p>
+        <p>Fotografe um trecho ou escreva o que pensou durante a leitura.</p>
       </div>
     )
   }
@@ -35,7 +35,7 @@ export function NotasDoLivro({ bookId }: { bookId: string }) {
           <section key={capitulo?.id ?? 'sem-capitulo'} aria-labelledby={idTitulo}>
             <h3 id={idTitulo} className="text-lg font-semibold mb-3 flex items-baseline gap-2">
               {titulo}
-              <span className="text-sm font-normal text-texto-suave">{notas.length} {notas.length === 1 ? 'nota' : 'notas'}</span>
+              <span className="text-sm font-normal">{notas.length} {notas.length === 1 ? 'nota' : 'notas'}</span>
             </h3>
             <ul className="grid gap-3 md:grid-cols-2">
               {notas.map((n) => {
@@ -46,7 +46,7 @@ export function NotasDoLivro({ bookId }: { bookId: string }) {
                       className="vidro rounded-m p-4 flex flex-col gap-3 h-full min-h-toque hover:brightness-110 transition">
                       {n.trecho && <blockquote className="trecho-livro line-clamp-5 text-[0.95rem]">{n.trecho}</blockquote>}
                       {comentario && <p className="line-clamp-3 whitespace-pre-line">{comentario}</p>}
-                      <span className="mt-auto flex gap-3 text-sm text-texto-suave">
+                      <span className="mt-auto flex gap-3 text-sm">
                         {n.pagina != null && <span>p. {n.pagina}</span>}
                         {n.foto_path && <span aria-label="Tem foto">📷</span>}
                       </span>

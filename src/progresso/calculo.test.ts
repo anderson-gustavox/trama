@@ -59,6 +59,14 @@ describe('calcularProgresso', () => {
     expect(p.paginaAtual).toBe(30)
   })
 
+  it('dois aparelhos registrando offline a partir da mesma página não contam em dobro', () => {
+    const celular = { ...reg('2026-12-24', 0, 50), created_at: '2026-12-24T10:00:00Z' }
+    const pc = { ...reg('2026-12-24', 0, 30), created_at: '2026-12-24T11:00:00Z' }
+    const p = calcularProgresso(livro, [pc, celular], '2026-12-24')
+    expect(p.paginaAtual).toBe(50)
+    expect(p.mediaDiaria).toBe(50) // e não 80
+  })
+
   it('livro terminado: restantes 0 e sem previsão', () => {
     const p = calcularProgresso(livro, [reg('2026-12-24', 0, 300)], '2026-12-24')
     expect(p.percentual).toBe(100)
