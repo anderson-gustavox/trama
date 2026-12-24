@@ -1,0 +1,3 @@
+# Cloudflare Pages / Netlify: arquivos existentes (assets, sw.js, manifest) são servidos antes desta regra.
+# Toda outra rota da SPA cai no index.html (status 200 = rewrite, não redirect).
+/*    /index.html    200

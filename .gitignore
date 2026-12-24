@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-e2e
+dev-dist
+*.local
+.env
+.env.*
+!.env.example
+coverage
+playwright-report
+test-results
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+supabase/.temp
+supabase/.branches
+*.tsbuildinfo
