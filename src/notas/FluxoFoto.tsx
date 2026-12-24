@@ -5,6 +5,7 @@ import { extrairTexto, type ProgressoOcr } from '../ocr/extrairTexto'
 import type { ModoBinarizacao } from '../ocr/preProcessamento'
 import { FormularioNota } from './FormularioNota'
 import { recortarImagem } from './imagem'
+import { estaOffline, MENSAGENS, mensagemDeErro } from '../app/erros'
 
 type Etapa = 'capturar' | 'recortar' | 'lendo' | 'revisar'
 
@@ -68,7 +69,7 @@ export function FluxoFoto({ bookId, onSalvo, onCancelar }: { bookId: string; onS
       if (!r.texto) setErro('Não encontrei texto. Você pode digitar o trecho ou tentar outro recorte.')
     } catch (e) {
       console.error(e)
-      setErro('Não foi possível ler o texto da foto. Você pode digitar o trecho abaixo.')
+      setErro(estaOffline() ? MENSAGENS.ocrSemInternet : mensagemDeErro(e, MENSAGENS.ocrFalhou))
       setConfianca(null)
     }
     setEtapa('revisar')

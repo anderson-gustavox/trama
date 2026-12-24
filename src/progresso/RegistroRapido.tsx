@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { db, salvar } from '../dados/db'
 import type { Livro, RegistroLeitura } from '../dados/tipos'
+import { mensagemDeErro } from '../app/erros'
 import { dataLocal, paginaAtual } from './calculo'
 
 interface Props {
@@ -26,9 +27,14 @@ export function RegistroRapido({ livro, registros, userId, autoFocus }: Props) {
     if (livro.total_paginas && n > livro.total_paginas) return setErro(`O livro tem ${livro.total_paginas} páginas.`)
     if (n <= atual) return setErro(`Você já registrou a página ${atual}. Para corrigir, apague um registro abaixo.`)
 
-    await salvar(db, 'reading_logs', userId, { book_id: livro.id, data, pagina_inicial: atual, pagina_final: n })
-    if (livro.status === 'quero_ler') {
-      await salvar(db, 'books', userId, { ...livro, status: 'lendo', iniciado_em: livro.iniciado_em ?? data })
+    try {
+      await salvar(db, 'reading_logs', userId, { book_id: livro.id, data, pagina_inicial: atual, pagina_final: n })
+      if (livro.status === 'quero_ler') {
+        await salvar(db, 'books', userId, { ...livro, status: 'lendo', iniciado_em: livro.iniciado_em ?? data })
+      }
+    } catch (e) {
+      console.error(e)
+      return setErro(mensagemDeErro(e, 'Não foi possível registrar a página. Tente de novo.'))
     }
     setPagina('')
     setOk(`Página ${n} registrada.`)

@@ -11,6 +11,7 @@ import { NotasDoLivro } from '../notas/NotasDoLivro'
 import { Capa } from './Capa'
 import { FormLivro, STATUS } from './FormLivro'
 import { atualizarCorDaCapa } from './repositorio'
+import { useTitulo } from '../app/titulo'
 
 const fmtData = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtNum = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
@@ -28,6 +29,7 @@ export function PaginaLivro() {
       .then((rs) => rs.sort((a, b) => b.data.localeCompare(a.data) || b.pagina_final - a.pagina_final)),
     [id],
   )
+  useTitulo(livro && !livro.deleted_at ? livro.titulo : null)
 
   const fundo = useMemo(() => {
     const rgb = livro?.cor_principal ? hexParaRgb(livro.cor_principal) : null
@@ -75,7 +77,7 @@ export function PaginaLivro() {
 
         <header className="flex flex-col items-center text-center md:flex-row md:items-end md:text-left gap-5 mb-8 [text-shadow:0_1px_10px_rgb(0_0_0/0.35)]">
           <Capa livro={livro} className="w-44 md:w-52 shrink-0" />
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+          <motion.div className="min-w-0 max-w-full [overflow-wrap:anywhere]" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
             <h1 className="titulo-grande">{livro.titulo}</h1>
             <p className="mt-2 text-lg">{livro.autores.join(', ') || 'Autor desconhecido'}</p>
             <p className="text-sm">{[livro.editora, livro.total_paginas ? `${livro.total_paginas} páginas` : null].filter(Boolean).join(' · ')}</p>

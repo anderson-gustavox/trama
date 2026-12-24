@@ -25,7 +25,13 @@ export function NotasDoLivro({ bookId }: { bookId: string }) {
     return (
       <div className="vidro rounded-g p-6 text-center">
         <p className="font-semibold mb-1">Nenhuma nota ainda</p>
-        <p>Fotografe um trecho ou escreva o que pensou durante a leitura.</p>
+        <p className="mb-4">Fotografe um trecho ou escreva o que pensou durante a leitura.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link to={`/livro/${bookId}/nota/nova?modo=foto`}
+            className="inline-flex min-h-toque items-center px-5 rounded-full bg-destaque-forte text-white font-semibold">Fotografar trecho</Link>
+          <Link to={`/livro/${bookId}/nota/nova?modo=texto`}
+            className="inline-flex min-h-toque items-center px-5 rounded-full border border-white/25 hover:bg-white/5">Escrever nota</Link>
+        </div>
       </div>
     )
   }

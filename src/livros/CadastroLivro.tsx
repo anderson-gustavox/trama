@@ -8,6 +8,7 @@ import { FormLivro, type DadosLivro } from './FormLivro'
 import { erroIsbn, normalizarIsbn } from './isbn'
 import { atualizarCorDaCapa } from './repositorio'
 import { Cabecalho } from '../app/Cabecalho'
+import { estaOffline, MENSAGENS, mensagemDeErro } from '../app/erros'
 
 const LeitorCodigo = lazy(() => import('./LeitorCodigo').then((m) => ({ default: m.LeitorCodigo })))
 
@@ -48,19 +49,27 @@ export function CadastroLivro() {
     if (r) setEscolhido(paraDados(r))
     else {
       const n = normalizarIsbn(isbn)
-      setMensagem('Não encontramos esse livro. Preencha os dados à mão.')
+      setMensagem(estaOffline() ? MENSAGENS.semInternetBusca : 'Não encontramos esse livro. Preencha os dados à mão.')
       setEscolhido({ ...VAZIO, isbn_13: n?.isbn13 ?? null, isbn_10: n?.isbn10 ?? null })
     }
   }
 
   const gravar = async (d: DadosLivro) => {
     const hoje = dataLocal()
-    const livro = await salvar(db, 'books', userId, {
+    setMensagem(null)
+    let livro
+    try {
+      livro = await salvar(db, 'books', userId, {
       ...d,
       cor_principal: null,
       iniciado_em: d.status === 'lendo' || d.status === 'lido' ? hoje : null,
       terminado_em: d.status === 'lido' ? hoje : null,
-    })
+      })
+    } catch (e) {
+      console.error(e)
+      setMensagem(mensagemDeErro(e, 'Não foi possível salvar o livro. Tente de novo.'))
+      return
+    }
     void atualizarCorDaCapa(userId, livro)
     navegar(`/livro/${livro.id}`, { replace: true })
   }
@@ -95,7 +104,7 @@ export function CadastroLivro() {
             </Suspense>
           )}
           {aba === 'isbn' && <BuscaIsbn aoBuscar={consultarIsbn} />}
-          {aba === 'busca' && <BuscaTexto aoEscolher={(r) => setEscolhido(paraDados(r))} />}
+          {aba === 'busca' && <BuscaTexto aoEscolher={(r) => setEscolhido(paraDados(r))} aoManual={() => setAba('manual')} />}
           {aba === 'manual' && <section className="vidro rounded-g p-5"><FormLivro inicial={VAZIO} aoSalvar={gravar} /></section>}
         </>
       )}
@@ -119,7 +128,8 @@ function BuscaIsbn({ aoBuscar }: { aoBuscar: (isbn: string) => void }) {
   )
 }
 
-function BuscaTexto({ aoEscolher }: { aoEscolher: (r: ResultadoLivro) => void }) {
+function BuscaTexto({ aoEscolher, aoManual }: { aoEscolher: (r: ResultadoLivro) => void; aoManual: () => void }) {
+  const [offline, setOffline] = useState(false)
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState<ResultadoLivro[] | null>(null)
   const [buscando, setBuscando] = useState(false)
@@ -133,7 +143,7 @@ function BuscaTexto({ aoEscolher }: { aoEscolher: (r: ResultadoLivro) => void })
       controle.current = c
       setBuscando(true)
       const r = await buscarPorTexto(texto, c.signal)
-      if (!c.signal.aborted) { setResultados(r); setBuscando(false) }
+      if (!c.signal.aborted) { setResultados(r); setOffline(estaOffline()); setBuscando(false) }
     }, 400)
     return () => clearTimeout(t)
   }, [texto])
@@ -145,7 +155,11 @@ function BuscaTexto({ aoEscolher }: { aoEscolher: (r: ResultadoLivro) => void })
         onChange={(e) => setTexto(e.target.value)} />
       {buscando && <p role="status" className="text-texto-suave">Buscando…</p>}
       {resultados && !buscando && resultados.length === 0 && (
-        <p className="text-texto-suave">Nada encontrado. Tente outro termo ou cadastre na aba Manual.</p>
+        <div className="vidro rounded-m p-4 flex flex-col gap-3 items-start">
+          <p>{offline ? MENSAGENS.semInternetBusca : 'Nada encontrado. Confira a grafia, tente só o sobrenome do autor ou cadastre à mão.'}</p>
+          <button type="button" onClick={aoManual}
+            className="min-h-toque px-5 rounded-full bg-destaque-forte text-white font-semibold">Cadastrar à mão</button>
+        </div>
       )}
       <ul className="flex flex-col gap-2">
         {resultados?.map((r, i) => (

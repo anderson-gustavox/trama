@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { normalizarIsbn } from './isbn'
+import { ehCameraNegada, MENSAGENS } from '../app/erros'
 
 interface Detector {
   detect(fonte: CanvasImageSource): Promise<Array<{ rawValue: string }>>
@@ -70,10 +71,7 @@ export function LeitorCodigo({ aoLer }: Props) {
         }
         ler()
       } catch (e) {
-        const nome = (e as DOMException)?.name
-        setErro(nome === 'NotAllowedError'
-          ? 'Permissão da câmera negada. Libere nas configurações do navegador ou digite o ISBN.'
-          : 'Não foi possível abrir a câmera. Digite o ISBN.')
+        setErro(ehCameraNegada(e) ? MENSAGENS.cameraNegada : MENSAGENS.cameraIndisponivel)
       }
     })()
 

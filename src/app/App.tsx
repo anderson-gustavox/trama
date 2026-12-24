@@ -9,6 +9,8 @@ import { AvisoAtualizacao } from './AvisoAtualizacao'
 import { CadastroLivro } from '../livros/CadastroLivro'
 import { PaginaLivro } from '../livros/PaginaLivro'
 import { SyncAtivo } from './SyncAtivo'
+import { AvisoArmazenamento, ErroDeRota, LimiteDeErro } from './LimiteDeErro'
+import { ComTitulo } from './titulo'
 
 // Telas pesadas (editor, OCR) carregam sob demanda
 const NovaNota = lazy(() => import('../notas/NovaNota').then((m) => ({ default: m.NovaNota })))
@@ -17,6 +19,10 @@ const TelaNota = lazy(() => import('../notas/TelaNota').then((m) => ({ default: 
 
 const carregando = <div className="p-10 text-texto-suave" aria-busy="true">Carregando…</div>
 const sob = (el: ReactNode) => <Suspense fallback={carregando}>{el}</Suspense>
+// Cada rota: título da página + limite de erro próprio ("Algo deu errado")
+const tela = (titulo: string, el: ReactNode) => (
+  <ComTitulo titulo={titulo}><LimiteDeErro>{el}</LimiteDeErro></ComTitulo>
+)
 
 function Protegida() {
   const { sessao, carregando } = useSessao()
@@ -33,21 +39,22 @@ function SomenteDeslogado() {
 }
 
 const roteador = createBrowserRouter([
-  { path: '/entrar', element: <SomenteDeslogado /> },
+  { path: '/entrar', element: tela('Entrar', <SomenteDeslogado />), errorElement: <ErroDeRota /> },
   {
     element: <Protegida />,
+    errorElement: <ErroDeRota />,
     children: [
       {
         element: <Layout />,
         children: [
-          { index: true, element: <Biblioteca /> },
-          { path: 'grafo', element: <Grafo /> },
-          { path: 'adicionar/livro', element: <CadastroLivro /> },
-          { path: 'livro/:id', element: <PaginaLivro /> },
-          { path: 'livro/:id/grafo', element: <GrafoDoLivro /> },
-          { path: 'livro/:bookId/nota/nova', element: sob(<NovaNota />) },
-          { path: 'nota/:id', element: sob(<TelaNota />) },
-          { path: 'conta', element: sob(<TelaConta />) },
+          { index: true, element: tela('Biblioteca', <Biblioteca />) },
+          { path: 'grafo', element: tela('Grafo', <Grafo />) },
+          { path: 'adicionar/livro', element: tela('Novo livro', <CadastroLivro />) },
+          { path: 'livro/:id', element: tela('Livro', <PaginaLivro />) },
+          { path: 'livro/:id/grafo', element: tela('Grafo do livro', <GrafoDoLivro />) },
+          { path: 'livro/:bookId/nota/nova', element: tela('Nova nota', sob(<NovaNota />)) },
+          { path: 'nota/:id', element: tela('Nota', sob(<TelaNota />)) },
+          { path: 'conta', element: tela('Conta e exportação', sob(<TelaConta />)) },
         ],
       },
     ],
@@ -60,6 +67,7 @@ export function App() {
     <>
       <RouterProvider router={roteador} />
       <AvisoAtualizacao />
+      <AvisoArmazenamento />
     </>
   )
 }

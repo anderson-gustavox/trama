@@ -8,6 +8,7 @@ import { nomeDoCapitulo } from './agrupar'
 import { EditorComentario } from './EditorComentario'
 import { FormularioNota } from './FormularioNota'
 import './notas.css'
+import { useTitulo } from '../app/titulo'
 
 function FotoDaNota({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -45,6 +46,8 @@ export function TelaNota() {
     ])
     return { nota, livro, capitulo }
   }, [id])
+  const livroDaNota = dados && 'livro' in dados ? dados.livro : undefined
+  useTitulo(livroDaNota ? `Nota de ${livroDaNota.titulo}` : null)
 
   if (!dados) return <div aria-busy="true" className="min-h-dvh" />
   const { nota } = dados
@@ -107,8 +110,28 @@ export function TelaNota() {
           )}
           {nota.foto_path && <FotoDaNota path={nota.foto_path} />}
           <CitadaEm noteId={nota.id} />
+          <SemCitacoes noteId={nota.id} bookId={nota.book_id} />
         </div>
       )}
     </article>
+  )
+}
+
+/** Estado vazio de "Citada em" (o componente CitadaEm some quando não há citações). */
+function SemCitacoes({ noteId, bookId }: { noteId: string; bookId: string }) {
+  const total = useLiveQuery(async () => {
+    const ligacoes = await db.note_links.where('destino_note_id').equals(noteId).filter((l) => !l.deleted_at).toArray()
+    if (!ligacoes.length) return 0
+    const origens = await db.notes.bulkGet(ligacoes.map((l) => l.origem_note_id))
+    return origens.filter((n) => n && !n.deleted_at).length
+  }, [noteId])
+  if (total !== 0) return null
+  return (
+    <section aria-labelledby={`sem-citacoes-${noteId}`} className="rounded-g border border-dashed border-white/20 p-5">
+      <h2 id={`sem-citacoes-${noteId}`} className="text-lg font-semibold mb-1">Citada em</h2>
+      <p className="text-texto-suave mb-3">Nenhuma nota liga para esta ainda. Em outra nota, digite <kbd>[[</kbd> e escolha esta.</p>
+      <Link to={`/livro/${bookId}/nota/nova?modo=texto`}
+        className="inline-flex min-h-toque items-center px-5 rounded-full border border-white/25 hover:bg-white/5">Escrever nota ligada</Link>
+    </section>
   )
 }

@@ -7,6 +7,7 @@ import { recalcularLigacoes } from '../ligacoes/ligacoes'
 import { ordenarCapitulos, proximaOrdem } from './agrupar'
 import { EditorComentario } from './EditorComentario'
 import { comprimirParaWebp } from './imagem'
+import { mensagemDeErro } from '../app/erros'
 import { NOVO_CAPITULO, SeletorCapitulo, classeCampo, escolhaVazia, type EscolhaCapitulo } from './SeletorCapitulo'
 
 interface Props {
@@ -80,7 +81,8 @@ export function FormularioNota({ bookId, nota, trechoInicial = '', foto, acimaDo
       await recalcularLigacoes(db, userId, salva)
       onSalvo(salva)
     } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Não foi possível salvar a nota.')
+      console.error(err)
+      setErro(mensagemDeErro(err, 'Não foi possível salvar a nota. Tente de novo.'))
       setSalvando(false)
     }
   }
@@ -119,7 +121,7 @@ export function FormularioNota({ bookId, nota, trechoInicial = '', foto, acimaDo
 
       {erro && <p role="alert" className="text-perigo">{erro}</p>}
 
-      <div className="sticky bottom-[calc(var(--barra-inferior-altura)+env(safe-area-inset-bottom)+20px)] md:bottom-4 z-10 flex gap-3 justify-end">
+      <div className="sticky bottom-[calc(var(--barra-inferior-altura)+env(safe-area-inset-bottom)+76px)] md:bottom-4 z-10 flex gap-3 justify-end">
         {onCancelar && (
           <button type="button" onClick={onCancelar} className="vidro min-h-toque px-5 rounded-full font-semibold">Cancelar</button>
         )}

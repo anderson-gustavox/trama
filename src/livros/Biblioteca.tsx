@@ -27,12 +27,12 @@ export function Biblioteca() {
 
   return (
     <div className="px-5 pt-[calc(env(safe-area-inset-top)+24px)] md:px-10 md:pt-10 max-w-6xl">
-      <header className="flex items-start justify-between gap-4 mb-6">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-6">
         <div>
           <p className="text-texto-suave">{nome ? `Olá, ${nome}` : 'Olá'}</p>
           <h1 className="titulo-grande">Biblioteca</h1>
         </div>
-        <div className="md:hidden flex items-center gap-1">
+        <div className="md:hidden ml-auto flex items-center gap-1">
           <IndicadorSync />
           <Link to="/conta" aria-label="Conta e exportação" className="min-h-toque min-w-toque flex items-center justify-center rounded-full text-texto-suave hover:bg-white/10">
             <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
@@ -59,7 +59,19 @@ export function Biblioteca() {
         </section>
       )}
       {livros && livros.length > 0 && visiveis?.length === 0 && (
-        <p className="text-texto-suave py-8 text-center">Nenhum livro com essa situação.</p>
+        <section className="vidro rounded-g p-6 text-center">
+          <p className="font-semibold mb-1">
+            {filtro === 'lendo' ? 'Nenhum livro em leitura agora' : filtro === 'lido' ? 'Nenhum livro terminado ainda' : 'Nenhum livro na lista de quero ler'}
+          </p>
+          <p className="text-texto-suave mb-4">
+            {filtro === 'quero_ler' ? 'Guarde aqui os próximos livros que quer ler.' : 'Mude a situação de um livro na página dele, ou veja todos.'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={() => setParams({}, { replace: true })}
+              className="min-h-toque px-5 rounded-full border border-white/20 hover:bg-white/5">Ver todos</button>
+            <Link to="/adicionar/livro" className="inline-flex min-h-toque items-center px-5 rounded-full bg-destaque-forte text-white font-semibold">Adicionar livro</Link>
+          </div>
+        </section>
       )}
 
       <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
@@ -78,15 +90,17 @@ function percentualDe(l: Livro, registros: Array<import('../dados/tipos').Regist
 function ItemLivro({ livro, percentual }: { livro: Livro; percentual: number | null }) {
   return (
     <li>
-      <Link to={`/livro/${livro.id}`} className="block group" aria-label={`${livro.titulo}${percentual !== null ? `, ${Math.round(percentual)}% lido` : ''}`}>
-        <Capa livro={livro} className="group-active:scale-[0.97] transition-transform" />
+      {/* Nome acessível = texto visível (título, autor) + percentual; a capa repetiria o título */}
+      <Link to={`/livro/${livro.id}`} className="block group">
+        <div aria-hidden><Capa livro={livro} className="group-active:scale-[0.97] transition-transform" /></div>
         {livro.status === 'lendo' && percentual !== null && (
           <div className="mt-2 h-1 rounded-full bg-white/15 overflow-hidden" aria-hidden>
             <div className="h-full bg-white rounded-full" style={{ width: `${percentual}%` }} />
           </div>
         )}
-        <p className="mt-2 text-sm font-semibold leading-tight line-clamp-2">{livro.titulo}</p>
+        <p className="mt-2 text-sm font-semibold leading-tight line-clamp-2 [overflow-wrap:anywhere]">{livro.titulo}</p>
         <p className="text-xs text-texto-suave truncate">{livro.autores.join(', ')}</p>
+        {percentual !== null && <span className="sr-only">, {Math.round(percentual)}% lido</span>}
       </Link>
     </li>
   )

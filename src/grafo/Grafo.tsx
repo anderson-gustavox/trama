@@ -18,10 +18,11 @@ function useMovimentoReduzido(): boolean {
   return reduzir
 }
 
-/** Todos os dados do grafo, do Dexie (ou sintéticos em teste: ?teste=500 no build e2e). */
+/** Todos os dados do grafo, do Dexie (ou sintéticos: ?teste=500, só em dev/e2e). */
 function useEntrada(): EntradaGrafo | undefined {
   const [params] = useSearchParams()
-  const teste = import.meta.env.VITE_E2E === '1' ? Number(params.get('teste') ?? 0) : 0
+  // Dados sintéticos só em desenvolvimento e no build de e2e; em produção o parâmetro é ignorado.
+  const teste = import.meta.env.DEV || import.meta.env.VITE_E2E === '1' ? Number(params.get('teste') ?? 0) : 0
   const real = useLiveQuery(async () => {
     if (teste) return null
     const [livros, capitulos, notas, ligacoes] = await Promise.all([
@@ -81,10 +82,10 @@ function PainelGrafo({ livroFixo }: { livroFixo?: string }) {
           <h1 className="titulo-grande">Grafo</h1>
         </div>
         {!livroFixo && livros.length > 0 && (
-          <label className="flex flex-col gap-1 text-sm text-texto-suave">
+          <label className="flex flex-col gap-1 text-sm text-texto-suave min-w-0 max-w-full md:max-w-sm">
             Mostrar
             <select value={livroEscolhido} onChange={(e) => setLivroEscolhido(e.target.value)}
-              className="min-h-toque rounded-full bg-black/40 border border-white/15 px-4 text-texto">
+              className="min-h-toque w-full max-w-full truncate rounded-full bg-black/40 border border-white/15 px-4 text-texto">
               <option value="">Biblioteca inteira</option>
               {livros.map((l) => <option key={l.id} value={l.id}>{l.titulo}</option>)}
             </select>

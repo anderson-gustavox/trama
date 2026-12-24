@@ -5,7 +5,7 @@ function base64url(obj: object) {
 }
 
 const agora = Math.floor(Date.now() / 1000)
-const usuario = {
+export const usuario = {
   id: '00000000-0000-4000-8000-000000000001',
   aud: 'authenticated',
   role: 'authenticated',
@@ -14,7 +14,7 @@ const usuario = {
   user_metadata: { full_name: 'Ana Teste' },
   created_at: new Date().toISOString(),
 }
-const sessaoFalsa = {
+export const sessaoFalsa = {
   access_token: `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url({ sub: usuario.id, exp: agora + 3600, role: 'authenticated' })}.assinatura`,
   refresh_token: 'refresh-falso',
   token_type: 'bearer',

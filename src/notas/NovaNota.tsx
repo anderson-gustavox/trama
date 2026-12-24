@@ -4,6 +4,7 @@ import { db } from '../dados/db'
 import type { Nota } from '../dados/tipos'
 import { FluxoFoto } from './FluxoFoto'
 import { FormularioNota } from './FormularioNota'
+import { useTitulo } from '../app/titulo'
 
 /** Rota /livro/:bookId/nota/nova?modo=foto|texto */
 export function NovaNota() {
@@ -12,6 +13,8 @@ export function NovaNota() {
   const modo = params.get('modo') === 'foto' ? 'foto' : 'texto'
   const navegar = useNavigate()
   const livro = useLiveQuery(() => db.books.get(bookId), [bookId])
+
+  useTitulo(livro && !livro.deleted_at ? `Nova nota · ${livro.titulo}` : null)
 
   const voltar = () => navegar(`/livro/${bookId}`)
   const salvo = (n: Nota) => navegar(`/nota/${n.id}`, { replace: true })

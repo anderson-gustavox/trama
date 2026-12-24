@@ -38,8 +38,9 @@ export function EditorComentario({ valor, onChange, placeholder = 'Escreva…', 
     editorProps: {
       attributes: {
         class: `conteudo-nota ${editavel ? classeAltura : ''}`,
-        ...(rotulo ? { 'aria-label': rotulo } : {}),
-        ...(editavel ? { 'aria-multiline': 'true', role: 'textbox' } : {}),
+        ...(rotulo && editavel ? { 'aria-label': rotulo } : {}),
+        // Somente leitura: é só conteúdo, não um campo (o ProseMirror põe role=textbox por padrão)
+        ...(editavel ? { 'aria-multiline': 'true', role: 'textbox' } : { role: 'presentation' }),
       },
     },
     onUpdate: ({ editor: e }) => {
@@ -83,9 +84,9 @@ export function EditorComentario({ valor, onChange, placeholder = 'Escreva…', 
     <div className="rounded-p border border-white/12 bg-black/20 focus-within:border-destaque transition-colors">
       <div role="toolbar" aria-label="Formatação" className="flex gap-1 border-b border-white/10 p-1">
         {botoes.map((b) => (
-          <button key={b.rotulo} type="button" onClick={b.acao} aria-label={b.rotulo} aria-pressed={!!b.ativo} title={b.rotulo}
+          <button key={b.rotulo} type="button" onClick={b.acao} aria-pressed={!!b.ativo} title={b.rotulo}
             className={`min-h-toque min-w-toque rounded-p text-texto ${b.classe} ${b.ativo ? 'bg-white/15' : 'hover:bg-white/8'}`}>
-            {b.curto}
+            <span aria-hidden>{b.curto}</span><span className="sr-only">{b.rotulo}</span>
           </button>
         ))}
       </div>

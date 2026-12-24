@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { MenuAdicionar } from './MenuAdicionar'
 import { useSair } from './useSair'
-import { IndicadorSync } from '../sync'
+import { IndicadorSync, useEstadoSync } from '../sync'
 import { useSessao } from '../auth/sessao'
+import { AnuncioDeRota } from './titulo'
 
 function IconeBiblioteca() {
   return (
@@ -70,9 +71,10 @@ export function Layout() {
         </div>
       </aside>
 
-      <main className="min-h-dvh pb-[calc(var(--barra-inferior-altura)+env(safe-area-inset-bottom)+24px)] md:pb-8">
+      <main className="min-h-dvh pb-[calc(var(--barra-inferior-altura)+env(safe-area-inset-bottom)+72px)] md:pb-8">
         <Outlet />
       </main>
+      <AnuncioDeRota />
 
       {/* Celular: barra inferior flutuante */}
       <nav aria-label="Principal"
@@ -84,7 +86,20 @@ export function Layout() {
         </button>
         <NavLink to="/grafo" className={classeLink} aria-label="Grafo"><IconeGrafo /></NavLink>
       </nav>
+      <SyncFlutuante />
       <MenuAdicionar aberto={menuAberto} aoFechar={() => setMenuAberto(false)} />
+    </div>
+  )
+}
+
+/** Celular: estado da sincronização acima da barra inferior, fora da biblioteca (que já mostra no topo). */
+function SyncFlutuante() {
+  const { estado } = useEstadoSync()
+  const { pathname } = useLocation()
+  if (estado === 'sincronizado' || pathname === '/') return null
+  return (
+    <div className="md:hidden fixed inset-x-0 bottom-[calc(var(--barra-inferior-altura)+env(safe-area-inset-bottom)+20px)] flex justify-center z-40 pointer-events-none">
+      <div className="vidro rounded-full px-2 pointer-events-auto"><IndicadorSync /></div>
     </div>
   )
 }
