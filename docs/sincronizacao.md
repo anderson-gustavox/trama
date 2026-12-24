@@ -1,6 +1,14 @@
 # Sincronização (projeto da Fase 2)
 
-Este documento descreve **como** a sincronização vai funcionar. Ainda não há código: ele será escrito na Fase 2, na pasta `src/sync/`.
+Este documento descreve como a sincronização funciona. **Implementada na Fase 2** em `src/sync/`:
+
+- `motor.ts`: o ciclo (fotos → push → pull);
+- `sincronizador.ts`: debounce, backoff e um ciclo por vez;
+- `index.ts`: `iniciarSync`, `sincronizarAgora` e `limparDadosLocais`;
+- `IndicadorSync.tsx`: o componente e o hook `useEstadoSync`;
+- `supabaseRemoto.ts`: o cliente real; `servidorFalso.ts` simula o servidor nos testes (`sync.test.ts`).
+
+Fotos: `salvarFotoLocal` guarda no Dexie (`fotos`, `enviada: 0`), o ciclo envia ao bucket `fotos-notas` e `urlDaFoto` devolve o blob local ou uma URL assinada. Ao trocar de usuário, `iniciarSync` apaga os dados locais do anterior.
 
 Regras da especificação:
 

@@ -1,0 +1,51 @@
+/* Estilos do conteúdo das notas (editor Tiptap e leitura). O preflight do Tailwind zera listas e margens. */
+.conteudo-nota {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 768px) {
+  .conteudo-nota { font-size: 1.125rem; line-height: 1.75; }
+}
+.conteudo-nota > * + * { margin-top: 0.75em; }
+.conteudo-nota ul { list-style: disc; padding-left: 1.4em; }
+.conteudo-nota ol { list-style: decimal; padding-left: 1.6em; }
+.conteudo-nota li + li { margin-top: 0.25em; }
+.conteudo-nota li > p { margin: 0; }
+.conteudo-nota blockquote {
+  border-left: 3px solid var(--vidro-borda);
+  padding-left: 1em;
+  color: var(--cor-texto-suave);
+}
+.conteudo-nota strong { font-weight: 700; }
+.conteudo-nota em { font-style: italic; }
+.conteudo-nota:focus { outline: none; }
+
+/* Placeholder do Tiptap */
+.conteudo-nota p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--cor-texto-suave);
+}
+
+/* Trecho do livro: visualmente separado do comentário */
+.trecho-livro {
+  position: relative;
+  padding: 1rem 1rem 1rem 1.25rem;
+  border-radius: var(--raio-p);
+  background: rgb(var(--cor-livro) / 0.12);
+  white-space: pre-wrap;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.trecho-livro::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0.75rem; bottom: 0.75rem;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--cor-destaque), var(--cor-destaque-2));
+}

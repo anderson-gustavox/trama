@@ -1,4 +1,8 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { MenuAdicionar } from './MenuAdicionar'
+import { useSair } from './useSair'
+import { IndicadorSync } from '../sync'
 import { useSessao } from '../auth/sessao'
 
 function IconeBiblioteca() {
@@ -30,10 +34,10 @@ const classeLink = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export function Layout() {
-  const { sessao, sair } = useSessao()
-  const adicionar = () => {
-    // Fase 1: abre o menu "livro, progresso ou nota"
-  }
+  const { sessao } = useSessao()
+  const sair = useSair()
+  const [menuAberto, setMenuAberto] = useState(false)
+  const adicionar = () => setMenuAberto(true)
 
   return (
     <div className="fundo-ambiente min-h-full md:grid md:grid-cols-[240px_1fr]">
@@ -52,6 +56,7 @@ export function Layout() {
           <IconeMais /> Adicionar
         </button>
         <div className="mt-auto text-sm text-texto-suave px-2">
+          <div className="mb-2"><IndicadorSync /></div>
           <p className="truncate">{sessao?.user.email}</p>
           <button type="button" onClick={sair} className="min-h-toque min-w-toque -ml-2 px-2 rounded-full hover:text-texto hover:bg-white/5">Sair</button>
         </div>
@@ -71,6 +76,7 @@ export function Layout() {
         </button>
         <NavLink to="/grafo" className={classeLink} aria-label="Grafo"><IconeGrafo /></NavLink>
       </nav>
+      <MenuAdicionar aberto={menuAberto} aoFechar={() => setMenuAberto(false)} />
     </div>
   )
 }

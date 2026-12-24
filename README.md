@@ -99,9 +99,9 @@ src/
   tema/       variáveis CSS, vidro fosco, cor dinâmica da capa
   auth/       cliente Supabase e sessão
   dados/      banco local (Dexie) e tipos
-  sync/       fila de envio, pull incremental e conflitos       (Fase 2)
-  livros/     cadastro, biblioteca e página do livro            (Fase 1)
-  progresso/  registro de leitura e previsão                    (Fase 1)
+  sync/       fila de envio, pull incremental e conflitos       
+  livros/     cadastro, biblioteca e página do livro            
+  progresso/  registro de leitura e previsão                    
   notas/      editor, fluxo da foto e ligações                  (Fases 3 e 4)
   ocr/        extrairTexto(imagem)                              (Fase 3)
   grafo/      visualização do grafo                             (Fase 4)
@@ -112,10 +112,10 @@ docs/         especificação, análise e pesquisa de bibliotecas
 
 ## Roteiro
 
-- [ ] **Fase 0, base:** projeto, PWA, login Google, banco, tema visual e HTTPS
-- [ ] **Fase 1, livros e progresso:** cadastro pelos três caminhos, biblioteca e previsão
-- [ ] **Fase 2, offline e sincronização:** fila, conflitos e soft delete
-- [ ] **Fase 3, notas e foto:** OCR com revisão e notas por capítulo
+- [ ] **Fase 0, base** (publicada, falta configurar o Google e testar o login no celular): projeto, PWA, login Google, banco, tema visual e HTTPS
+- [ ] **Fase 1, livros e progresso** (implementada, falta o teste no celular): cadastro pelos três caminhos, biblioteca e previsão
+- [ ] **Fase 2, offline e sincronização** (implementada, falta testar com o Supabase real): fila, conflitos e soft delete
+- [ ] **Fase 3, notas e foto** (em andamento): OCR com revisão e notas por capítulo
 - [ ] **Fase 4, ligações e grafo:** `[[`, "Citada em" e grafo fluido com 500 notas
 - [ ] **Fase 5, acabamento:** exportação, acessibilidade, desempenho e testes em aparelhos
 

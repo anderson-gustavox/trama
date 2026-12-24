@@ -93,3 +93,16 @@ Princípios:
 - [ ] Mostrar o código do projeto anterior de capas.
 - [ ] Escolher onde publicar. Recomendo **Vercel** ou **Cloudflare Pages**: grátis, HTTPS automático e deploy a cada push no GitHub.
 - [ ] Nome do app.
+
+## 7. Decisões das Fases 1 a 3 (24/12/2026)
+
+- **Fases em paralelo:** a pedido do usuário, as Fases 1, 2 e 3 foram desenvolvidas juntas, e não uma de cada vez.
+- **Reaproveitamento do projeto anterior** (`Painel-Leitura/js/capas.js`): a busca roda direto no navegador, sem chaves, e foi portada para `src/livros/busca/fontes.ts`.
+  - Capa: Amazon pelo ISBN-10 primeiro (rejeita a imagem de 1×1 px que ela devolve quando não tem capa), depois Google Livros, depois Open Library.
+  - Dados: Google, Open Library e BrasilAPI consultados ao mesmo tempo, cada um completando os campos que faltam.
+  - Desempenho: filas com limite de concorrência, cache local (60 dias se achou, 7 se não achou) e pausa de 6 h no Google quando ele recusa por cota.
+- **Diferença em relação à especificação:** as consultas **não** passam por uma função do Supabase.
+  - Motivo: as APIs não exigem chave, a consulta direta é mais rápida (a lógica do projeto anterior) e funciona sem a função publicada.
+  - A função `copiar-capa` copia só a capa escolhida para o bucket `capas`, que é o que a especificação precisa para extrair a cor sem bloqueio de CORS.
+  - Até a função ser publicada, a cor é extraída por um proxy público de imagens (wsrv.nl), que recebe apenas a URL pública da capa.
+- **Correção de progresso:** registrar uma página menor que a atual é recusado. Para corrigir, o usuário apaga o registro errado.

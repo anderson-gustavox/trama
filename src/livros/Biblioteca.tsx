@@ -1,23 +1,90 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Link, useSearchParams } from 'react-router'
+import { db } from '../dados/db'
+import type { Livro, StatusLivro } from '../dados/tipos'
 import { useSessao } from '../auth/sessao'
+import { useSair } from '../app/useSair'
+import { IndicadorSync } from '../sync'
+import { calcularProgresso } from '../progresso/calculo'
+import { Capa } from './Capa'
+import { STATUS } from './FormLivro'
+
+const FILTROS: Array<{ valor: StatusLivro | 'todos'; rotulo: string }> = [{ valor: 'todos', rotulo: 'Todos' }, ...STATUS]
 
 export function Biblioteca() {
-  const { sessao, sair } = useSessao()
+  const { sessao } = useSessao()
+  const sair = useSair()
   const nome = (sessao?.user.user_metadata?.full_name as string | undefined)?.split(' ')[0]
+  const [params, setParams] = useSearchParams()
+  const filtro = (params.get('filtro') as StatusLivro | 'todos' | null) ?? 'todos'
+
+  const livros = useLiveQuery(
+    () => db.books.filter((l) => !l.deleted_at).toArray().then((ls) => ls.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    [],
+  )
+  const registros = useLiveQuery(() => db.reading_logs.filter((r) => !r.deleted_at).toArray(), [])
+  const visiveis = livros?.filter((l) => filtro === 'todos' || l.status === filtro)
 
   return (
-    <div className="px-5 pt-[calc(env(safe-area-inset-top)+24px)] md:px-10 md:pt-10 max-w-5xl">
-      <header className="flex items-start justify-between gap-4 mb-8">
+    <div className="px-5 pt-[calc(env(safe-area-inset-top)+24px)] md:px-10 md:pt-10 max-w-6xl">
+      <header className="flex items-start justify-between gap-4 mb-6">
         <div>
           <p className="text-texto-suave">{nome ? `Olá, ${nome}` : 'Olá'}</p>
           <h1 className="titulo-grande">Biblioteca</h1>
         </div>
-        <button type="button" onClick={sair} className="md:hidden min-h-toque px-3 text-sm text-texto-suave">Sair</button>
+        <div className="md:hidden flex items-center gap-1">
+          <IndicadorSync />
+          <button type="button" onClick={sair} className="min-h-toque min-w-toque px-3 text-sm text-texto-suave">Sair</button>
+        </div>
       </header>
 
-      <section className="vidro rounded-g p-8 text-center">
-        <p className="text-lg font-semibold mb-1">Nenhum livro ainda</p>
-        <p className="text-texto-suave">Toque em <span aria-hidden>＋</span> para cadastrar o primeiro.</p>
-      </section>
+      <div role="group" aria-label="Filtrar por situação" className="flex gap-2 overflow-x-auto pb-2 mb-4 -mx-5 px-5 md:mx-0 md:px-0">
+        {FILTROS.map((f) => (
+          <button key={f.valor} type="button" aria-pressed={filtro === f.valor}
+            onClick={() => setParams(f.valor === 'todos' ? {} : { filtro: f.valor }, { replace: true })}
+            className={`shrink-0 min-h-toque px-4 rounded-full text-sm font-medium border transition ${filtro === f.valor ? 'bg-white text-black border-white' : 'border-white/20 text-texto'}`}>
+            {f.rotulo}
+          </button>
+        ))}
+      </div>
+
+      {livros && livros.length === 0 && (
+        <section className="vidro rounded-g p-8 text-center">
+          <p className="text-lg font-semibold mb-1">Nenhum livro ainda</p>
+          <p className="text-texto-suave mb-5">Cadastre pelo código de barras, ISBN ou busca.</p>
+          <Link to="/adicionar/livro" className="inline-flex min-h-toque items-center px-6 rounded-full bg-destaque-forte text-white font-semibold">Adicionar livro</Link>
+        </section>
+      )}
+      {livros && livros.length > 0 && visiveis?.length === 0 && (
+        <p className="text-texto-suave py-8 text-center">Nenhum livro com essa situação.</p>
+      )}
+
+      <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
+        {visiveis?.map((l) => <ItemLivro key={l.id} livro={l} percentual={percentualDe(l, registros)} />)}
+      </ul>
     </div>
+  )
+}
+
+function percentualDe(l: Livro, registros: Array<import('../dados/tipos').RegistroLeitura> | undefined): number | null {
+  if (l.status === 'lido') return 100
+  if (!registros) return null
+  return calcularProgresso(l, registros.filter((r) => r.book_id === l.id)).percentual
+}
+
+function ItemLivro({ livro, percentual }: { livro: Livro; percentual: number | null }) {
+  return (
+    <li>
+      <Link to={`/livro/${livro.id}`} className="block group" aria-label={`${livro.titulo}${percentual !== null ? `, ${Math.round(percentual)}% lido` : ''}`}>
+        <Capa livro={livro} className="group-active:scale-[0.97] transition-transform" />
+        {livro.status === 'lendo' && percentual !== null && (
+          <div className="mt-2 h-1 rounded-full bg-white/15 overflow-hidden" aria-hidden>
+            <div className="h-full bg-white rounded-full" style={{ width: `${percentual}%` }} />
+          </div>
+        )}
+        <p className="mt-2 text-sm font-semibold leading-tight line-clamp-2">{livro.titulo}</p>
+        <p className="text-xs text-texto-suave truncate">{livro.autores.join(', ')}</p>
+      </Link>
+    </li>
   )
 }

@@ -15,3 +15,7 @@ test-results
 supabase/.temp
 supabase/.branches
 *.tsbuildinfo
+
+# Copiados de node_modules por scripts/copiar-tesseract.mjs (o idioma em lang/ é versionado)
+public/tesseract/worker.min.js
+public/tesseract/core/

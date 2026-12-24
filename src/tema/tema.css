@@ -31,6 +31,9 @@
 }
 
 /* Celulares fracos: menos desfoque (classe aplicada por efeitos.ts) */
+/* Sem desfoque, a capa nítida atrapalharia a leitura: esconde */
+.efeitos-reduzidos .fundo-capa { display: none; }
+
 .efeitos-reduzidos {
   --vidro-desfoque: 0px;
   --vidro-fundo: rgb(30 30 40 / 0.92);

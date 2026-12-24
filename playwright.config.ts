@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test'
 const SUPABASE_FALSO = {
   VITE_SUPABASE_URL: 'https://exemplo.supabase.co',
   VITE_SUPABASE_ANON_KEY: 'chave-anon-falsa-para-e2e',
+  // expõe window.__tramaE2E (db, salvar, sincronizarAgora) para o e2e/sync.spec.ts
+  VITE_E2E: '1',
 }
 
 export default defineConfig({
@@ -21,16 +23,16 @@ export default defineConfig({
     },
   ],
   projects: [
-    { name: 'celular', testIgnore: /layout\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4173' } },
-    { name: 'pc', testIgnore: /layout\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173' } },
+    { name: 'celular', testIgnore: /(layout|livros|sync|notas)\.spec/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4173' } },
+    { name: 'pc', testIgnore: /(layout|livros|sync|notas)\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173' } },
     {
       name: 'logado-celular',
-      testMatch: /layout\.spec/,
+      testMatch: /(layout|livros|sync|notas)\.spec/,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, baseURL: 'http://localhost:4174' },
     },
     {
       name: 'logado-pc',
-      testMatch: /layout\.spec/,
+      testMatch: /(layout|livros|sync|notas)\.spec/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: 'http://localhost:4174' },
     },
   ],

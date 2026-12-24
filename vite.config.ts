@@ -37,9 +37,33 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Motor de OCR (~15 MB): fora da instalação; guardado no primeiro uso (runtimeCaching abaixo)
+        globIgnores: ['tesseract/**'],
         navigateFallback: `${base}index.html`,
         // O retorno do OAuth não deve ser servido pelo cache
         navigateFallbackDenylist: [/^\/auth\/v1\//],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.includes('/tesseract/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr',
+              expiration: { maxEntries: 20 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Capas de livros (Amazon, Google Livros, Open Library, proxy de cor): disponíveis offline
+            urlPattern: ({ url }) =>
+              /(^|\.)(images-amazon\.com|books\.google\.com|googleusercontent\.com|covers\.openlibrary\.org|archive\.org|wsrv\.nl)$/.test(url.hostname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'capas',
+              expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

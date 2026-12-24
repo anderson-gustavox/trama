@@ -95,3 +95,23 @@ export interface ItemFila {
   tentativas: number
   ultimo_erro: string | null
 }
+
+/** Última versão do servidor conhecida pelo aparelho (tabela `bases` do Dexie). */
+export interface BaseServidor {
+  tabela: NomeTabela
+  id: string
+  updated_at: string
+  /** Só para notas: conteúdo da base, para comparar em conflitos. */
+  trecho?: string | null
+  comentario?: string | null
+}
+
+/** Foto de nota guardada no aparelho (tabela `fotos` do Dexie). */
+export interface FotoLocal {
+  /** `${user_id}/${note_id}.webp`, igual a `notes.foto_path` */
+  path: string
+  blob: Blob
+  /** 0 = pendente de envio; 1 = já está no bucket 'fotos-notas' */
+  enviada: 0 | 1
+  criada_em: string
+}

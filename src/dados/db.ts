@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { supabase } from '../auth/supabase'
 import type {
-  Base, Capitulo, ConflitoNota, ItemFila, LigacaoNota, Livro, NomeTabela, Nota, RegistroLeitura, Tabelas,
+  Base, BaseServidor, Capitulo, ConflitoNota, FotoLocal, ItemFila, LigacaoNota, Livro, NomeTabela, Nota,
+  RegistroLeitura, Tabelas,
 } from './tipos'
 
 /** Banco local: é a fonte de dados da interface. O Supabase só é acessado pela sincronização. */
@@ -13,6 +15,10 @@ export class BancoTrama extends Dexie {
   note_conflicts!: EntityTable<ConflitoNota, 'id'>
   fila_sync!: EntityTable<ItemFila, 'seq'>
   meta!: EntityTable<{ chave: string; valor: unknown }, 'chave'>
+  /** Última versão do servidor conhecida por registro (detecção de conflito). */
+  bases!: Dexie.Table<BaseServidor, [NomeTabela, string]>
+  /** Fotos das notas: guardadas no aparelho e enviadas ao bucket 'fotos-notas'. */
+  fotos!: EntityTable<FotoLocal, 'path'>
 
   constructor(nome = 'trama') {
     super(nome)
@@ -26,11 +32,33 @@ export class BancoTrama extends Dexie {
       fila_sync: '++seq, [tabela+registro_id]',
       meta: 'chave',
     })
+    this.version(2).stores({
+      bases: '[tabela+id]',
+      fotos: 'path, enviada',
+    })
   }
 }
 
 export const db = new BancoTrama()
 
+// ------------------------------------------------------------------ aviso de alteração
+// A sincronização se inscreve aqui (debounce). Evita import circular db ↔ sync.
+type Ouvinte = () => void
+const ouvintes = new Set<Ouvinte>()
+
+/** Inscreve uma função chamada depois de cada `salvar`/`excluir`/`salvarFotoLocal`. Retorna o cancelamento. */
+export function aoAlterar(fn: Ouvinte): () => void {
+  ouvintes.add(fn)
+  return () => { ouvintes.delete(fn) }
+}
+
+function avisar() {
+  for (const fn of ouvintes) {
+    try { fn() } catch { /* ouvinte com erro não afeta a gravação */ }
+  }
+}
+
+// ------------------------------------------------------------------ escrita local
 type NovoRegistro<T extends Base> = Omit<T, keyof Base> & Partial<Pick<Base, 'id'>>
 
 /**
@@ -45,10 +73,10 @@ export async function salvar<N extends NomeTabela>(
 ): Promise<Tabelas[N]> {
   const agora = new Date().toISOString()
   const tbl = banco.table<Tabelas[N], string>(tabela)
-  return banco.transaction('rw', tbl, banco.fila_sync, async () => {
+  const registro = await banco.transaction('rw', tbl, banco.fila_sync, async () => {
     const id = dados.id ?? crypto.randomUUID()
     const existente = await tbl.get(id)
-    const registro = {
+    const reg = {
       ...existente,
       ...dados,
       id,
@@ -57,26 +85,71 @@ export async function salvar<N extends NomeTabela>(
       updated_at: agora,
       deleted_at: (dados as Partial<Base>).deleted_at ?? existente?.deleted_at ?? null,
     } as Tabelas[N]
-    await tbl.put(registro)
+    await tbl.put(reg)
     await enfileirar(banco, tabela, id, agora)
-    return registro
+    return reg
   })
+  avisar()
+  return registro
 }
 
 /** Exclusão lógica: preenche deleted_at para que chegue aos outros aparelhos. */
 export async function excluir(banco: BancoTrama, tabela: NomeTabela, id: string): Promise<void> {
   const agora = new Date().toISOString()
   const tbl = banco.table<Base, string>(tabela)
-  await banco.transaction('rw', tbl, banco.fila_sync, async () => {
-    const n = await tbl.update(id, { deleted_at: agora, updated_at: agora })
-    if (n) await enfileirar(banco, tabela, id, agora)
+  const n = await banco.transaction('rw', tbl, banco.fila_sync, async () => {
+    const alterados = await tbl.update(id, { deleted_at: agora, updated_at: agora })
+    if (alterados) await enfileirar(banco, tabela, id, agora)
+    return alterados
   })
+  if (n) avisar()
 }
 
-/** Um item por registro: se já está na fila, não duplica (o envio lê o estado atual). */
+/**
+ * Um item por registro: se já está na fila, não duplica (o envio lê o estado atual).
+ * Uma nova edição zera as tentativas e o erro: o registro mudou, vale tentar de novo.
+ */
 async function enfileirar(banco: BancoTrama, tabela: NomeTabela, id: string, agora: string) {
   const jaNaFila = await banco.fila_sync.where('[tabela+registro_id]').equals([tabela, id]).first()
   if (!jaNaFila) {
     await banco.fila_sync.add({ tabela, registro_id: id, enfileirado_em: agora, tentativas: 0, ultimo_erro: null })
+  } else if (jaNaFila.tentativas || jaNaFila.ultimo_erro) {
+    await banco.fila_sync.update(jaNaFila.seq!, { tentativas: 0, ultimo_erro: null })
+  }
+}
+
+// ------------------------------------------------------------------ fotos
+/**
+ * Guarda a foto de uma nota no aparelho, marcada para envio.
+ * `path` deve ser `${user_id}/${note_id}.webp` (o mesmo valor de `notes.foto_path`).
+ */
+export async function salvarFotoLocal(banco: BancoTrama, path: string, blob: Blob): Promise<void> {
+  await banco.fotos.put({ path, blob, enviada: 0, criada_em: new Date().toISOString() })
+  avisar()
+}
+
+/** Busca uma URL assinada no Supabase. Substituível nos testes. */
+export type ResolvedorUrlRemota = (path: string) => Promise<string | null>
+
+let resolvedorRemoto: ResolvedorUrlRemota = async (path) => {
+  if (!supabase) return null
+  const { data, error } = await supabase.storage.from('fotos-notas').createSignedUrl(path, 60 * 60)
+  return error ? null : data.signedUrl
+}
+
+export function definirResolvedorUrlRemota(fn: ResolvedorUrlRemota) { resolvedorRemoto = fn }
+
+/**
+ * URL para exibir a foto: o blob local (URL.createObjectURL) ou, se a foto só existir
+ * na nuvem, uma URL assinada (1 h) do bucket 'fotos-notas'. null se não houver foto.
+ * Quem chamar deve liberar URLs `blob:` com URL.revokeObjectURL quando não precisar mais.
+ */
+export async function urlDaFoto(banco: BancoTrama, path: string): Promise<string | null> {
+  const local = await banco.fotos.get(path)
+  if (local) return URL.createObjectURL(local.blob)
+  try {
+    return await resolvedorRemoto(path)
+  } catch {
+    return null
   }
 }
